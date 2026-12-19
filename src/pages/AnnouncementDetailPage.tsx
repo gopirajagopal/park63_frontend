@@ -1,0 +1,112 @@
+import { useEffect, useState } from "react"
+import { Link, useParams } from "react-router-dom"
+import { api, type Announcement } from "@/lib/api"
+import { formatDate, formatDateTime } from "@/lib/format"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { ArrowLeft, CalendarClock, Pin, Tag } from "lucide-react"
+
+export default function AnnouncementDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const [item, setItem] = useState<Announcement | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    api.announcements
+      .get(Number(id))
+      .then(setItem)
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false))
+  }, [id])
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 text-muted-foreground sm:px-6">
+        Loading…
+      </div>
+    )
+  }
+
+  if (notFound || !item) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+        <Card>
+          <CardContent className="py-10 text-center">
+            <p className="text-muted-foreground">Announcement not found.</p>
+            <Link to="/announcements">
+              <Button variant="outline" className="mt-4">
+                <ArrowLeft className="mr-1 h-4 w-4" /> Back to announcements
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <Link to="/announcements">
+        <Button variant="ghost" size="sm" className="mb-8 -ml-2 rounded-full text-muted-foreground hover:text-emerald-800">
+          <ArrowLeft className="mr-1 h-4 w-4" /> All announcements
+        </Button>
+      </Link>
+
+      <div className="animate-fade-up flex flex-wrap items-center gap-2">
+        <Badge variant="secondary" className="rounded-full capitalize">
+          <Tag className="mr-1 h-3 w-3" /> {item.category}
+        </Badge>
+        {item.is_pinned && (
+          <Badge className="rounded-full bg-emerald-700">
+            <Pin className="mr-1 h-3 w-3" /> Pinned
+          </Badge>
+        )}
+      </div>
+
+      <h1
+        className="font-display animate-fade-up mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl"
+        style={{ animationDelay: "0.08s" }}
+      >
+        {item.title}
+      </h1>
+
+      <div
+        className="animate-fade-up mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground"
+        style={{ animationDelay: "0.15s" }}
+      >
+        <span className="flex items-center gap-1.5">
+          <CalendarClock className="h-4 w-4" />
+          Published {formatDateTime(item.created_at)}
+        </span>
+        {item.updated_at &&
+          formatDate(item.updated_at) !== formatDate(item.created_at) && (
+            <span className="flex items-center gap-1.5">
+              <CalendarClock className="h-4 w-4" />
+              Updated {formatDateTime(item.updated_at)}
+            </span>
+          )}
+      </div>
+
+      {item.image_filename && (
+        <img
+          src={api.images.url(item.image_filename)!}
+          alt={item.title}
+          className="animate-fade-up mt-8 max-h-[520px] w-full rounded-2xl object-cover shadow-lg shadow-emerald-900/10"
+          style={{ animationDelay: "0.2s" }}
+        />
+      )}
+
+      <Separator className="my-8" />
+
+      <div className="prose-neutral max-w-none">
+        <p className="whitespace-pre-wrap text-lg leading-relaxed text-foreground/90">
+          {item.content}
+        </p>
+      </div>
+    </article>
+  )
+}
