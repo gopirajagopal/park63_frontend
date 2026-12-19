@@ -1,4 +1,5 @@
 const TOKEN_KEY = "park63_token"
+const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "")
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)
@@ -19,7 +20,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
   if (token) headers["Authorization"] = `Bearer ${token}`
 
-  const res = await fetch(path, { ...options, headers })
+  const res = await fetch(API_BASE + path, { ...options, headers })
   if (res.status === 401) {
     setToken(null)
     if (location.pathname.startsWith("/admin") && location.pathname !== "/admin/login") {
@@ -123,12 +124,12 @@ export const api = {
       return request<CommunityDocument>("/api/documents", { method: "POST", body: fd })
     },
     remove: (id: number) => request<void>(`/api/documents/${id}`, { method: "DELETE" }),
-    downloadUrl: (id: number) => `/api/documents/${id}/download`,
+    downloadUrl: (id: number) => `${API_BASE}/api/documents/${id}/download`,
   },
 
   images: {
     url: (filename?: string | null) =>
-      filename ? `/api/images/${filename}` : null,
+      filename ? `${API_BASE}/api/images/${filename}` : null,
     upload: (kind: ImageKind, id: number, file: File) => {
       const fd = new FormData()
       fd.append("file", file)
