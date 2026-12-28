@@ -17,6 +17,20 @@ service cloud.firestore {
       return hasVerifiedEmail()
         && exists(/databases/$(database)/documents/admins/$(myEmail()));
     }
+    function isReader() {
+      return hasVerifiedEmail()
+        && exists(/databases/$(database)/documents/readers/$(myEmail()));
+    }
+    function validEmailId(email) {
+      return email == email.lower() && email.matches('^[^@ /]+@[^@ /]+[.][^@ /]+$');
+    }
+    function validDocument(d) {
+      return d.keys().hasOnly(['title', 'description', 'category', 'url', 'created_at', 'updated_at'])
+        && d.keys().hasAll(['title', 'description', 'category', 'url', 'created_at', 'updated_at'])
+        && text(d.title, 1, 200) && text(d.description, 0, 1000) && text(d.category, 1, 40)
+        && text(d.url, 1, 1000) && d.url.matches('^https://(drive|docs)[.]google[.]com/.+')
+        && d.created_at is timestamp && d.updated_at is timestamp;
+    }
 
     function text(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
@@ -77,14 +91,46 @@ service cloud.firestore {
       allow get: if true;
       allow list: if smallQuery();
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && valid(request.resource.data);
+      allow create, update: if isAdmin() && validDocument(request.resource.data);
+    }
+
+    // The same for private files, such as SOPs. Only listed people can see even
+    // the titles. Google Drive separately checks who can open the file.
+    match /private_documents/{id} {
+      allow get: if isReader() || isAdmin();
+      allow list: if (isReader() || isAdmin()) && smallQuery();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && validDocument(request.resource.data);
+    }
+
+    // People who can see private documents. The id is their Google email.
+    match /readers/{email} {
+      allow get: if hasVerifiedEmail() && (email == myEmail() || isAdmin());
+      allow list: if isAdmin() && smallQuery();
+      allow create, update: if isAdmin() && validEmailId(email)
+        && request.resource.data.keys().hasOnly(['added_at'])
+        && request.resource.data.added_at is timestamp;
+      allow delete: if isAdmin();
+    }
+
+    // What admins changed on the site. Entries can't be edited or deleted.
+    match /history/{id} {
+      allow list: if isAdmin() && smallQuery();
+      allow create: if isAdmin() && valid(request.resource.data);
       function valid(d) {
-        return d.keys().hasOnly(['title', 'description', 'category', 'url', 'created_at', 'updated_at'])
-          && d.keys().hasAll(['title', 'description', 'category', 'url', 'created_at', 'updated_at'])
-          && text(d.title, 1, 200) && text(d.description, 0, 1000) && text(d.category, 1, 40)
-          && text(d.url, 1, 1000) && d.url.matches('^https://(drive|docs)[.]google[.]com/.+')
-          && d.created_at is timestamp && d.updated_at is timestamp;
+        return d.keys().hasOnly(['at', 'by', 'action', 'item'])
+          && d.keys().hasAll(['at', 'by', 'action', 'item'])
+          && d.at == request.time && d.by == myEmail()
+          && text(d.action, 1, 40) && text(d.item, 0, 200);
       }
+    }
+
+    // When an admin last downloaded a backup.
+    match /settings/backup {
+      allow get: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
     }
 
     // Photos, resized in the browser before saving.
@@ -115,7 +161,7 @@ service cloud.firestore {
       allow get: if hasVerifiedEmail() && (email == myEmail() || isAdmin());
       allow list: if isAdmin() && smallQuery();
       allow create: if isAdmin()
-        && email == email.lower() && email.matches('^[^@ /]+@[^@ /]+[.][^@ /]+$')
+        && validEmailId(email)
         && request.resource.data.keys().hasOnly(['added_at'])
         && request.resource.data.added_at is timestamp;
       // Nobody can remove themselves, so there is always at least one admin.

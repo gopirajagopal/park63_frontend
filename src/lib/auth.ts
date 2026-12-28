@@ -9,7 +9,7 @@ import {
   type Auth,
 } from "firebase/auth"
 import { useEffect, useState } from "react"
-import { api, errorMessage } from "@/lib/api"
+import { api, errorMessage, setActor } from "@/lib/api"
 import { getFirebaseApp, USE_EMULATORS } from "@/lib/firebase"
 
 let authPromise: Promise<Auth> | null = null
@@ -49,21 +49,29 @@ export async function logOut() {
   await signOut(await getAuthClient())
 }
 
-export type AdminState =
+export type Access =
   | { status: "loading" }
   | { status: "signed-out" }
-  | { status: "not-admin"; email: string }
+  | { status: "refused"; email: string }
   | { status: "error"; message: string }
-  | { status: "admin"; email: string }
+  | { status: "allowed"; email: string }
 
-/** Follows the Google sign-in and checks whether that person is an admin. */
-export function useAdmin(): AdminState {
-  const [state, setState] = useState<AdminState>({ status: "loading" })
+/** Whether the signed-in person is an admin. */
+export const useAdmin = () => useAccess(api.admins.has)
+
+/** Whether the signed-in person may see private documents. Admins always may. */
+export const useReader = () => useAccess(canRead)
+const canRead = async (email: string) =>
+  (await api.readers.has(email)) || (await api.admins.has(email))
+
+/** Follows the Google sign-in. `check` must be stable. The database rules decide in the end. */
+function useAccess(check: (email: string) => Promise<boolean>): Access {
+  const [state, setState] = useState<Access>({ status: "loading" })
 
   useEffect(() => {
     let active = true
     let unsubscribe = () => {}
-    const update = (next: AdminState) => active && setState(next)
+    const update = (next: Access) => active && setState(next)
     const fail = (e: unknown) => update({ status: "error", message: errorMessage(e) })
 
     getAuthClient()
@@ -73,12 +81,12 @@ export function useAdmin(): AdminState {
           if (!user?.email) return update({ status: "signed-out" })
           const email = user.email.toLowerCase()
           update({ status: "loading" })
-          api.admins
-            .isAdmin(email)
+          setActor(email)
+          check(email)
             .then((ok) => {
               // Ignore the answer if the person has switched account meanwhile.
               if (auth.currentUser?.uid !== user.uid) return
-              update({ status: ok ? "admin" : "not-admin", email })
+              update({ status: ok ? "allowed" : "refused", email })
             })
             .catch(fail)
         })
@@ -89,7 +97,7 @@ export function useAdmin(): AdminState {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [check])
 
   return state
 }

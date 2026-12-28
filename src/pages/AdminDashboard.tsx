@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom"
 import {
   api,
   errorMessage,
+  forgetLists,
   type Announcement,
   type Bearer,
   type CommunityEvent,
@@ -11,7 +12,9 @@ import {
 import { logOut, useAdmin } from "@/lib/auth"
 import { dayAndMonth, formatDate } from "@/lib/format"
 import { usePageTitle } from "@/lib/hooks"
+import { whatsappLink } from "@/lib/share"
 import { ErrorNote } from "@/components/admin/ErrorNote"
+import { BackupReminder } from "@/components/admin/BackupReminder"
 import { SettingsTab } from "@/components/admin/SettingsTab"
 import { useAction } from "@/components/admin/useAction"
 import { StoredImage } from "@/components/StoredImage"
@@ -51,8 +54,10 @@ import {
   CalendarDays,
   FileText,
   Loader2,
+  Lock,
   LogOut,
   Megaphone,
+  MessageCircle,
   Pencil,
   Plus,
   Trash2,
@@ -60,6 +65,16 @@ import {
   Settings,
   Users,
 } from "lucide-react"
+
+type AdminDocument = CommunityDocument & { is_private: boolean }
+
+async function loadDocuments(): Promise<AdminDocument[]> {
+  const [open, restricted] = await Promise.all([api.documents.list(), api.documents.listPrivate()])
+  return [
+    ...open.map((d) => ({ ...d, is_private: false })),
+    ...restricted.map((d) => ({ ...d, is_private: true })),
+  ].sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
 
 const CATEGORIES = ["general", "notice", "meeting", "maintenance", "form", "report", "urgent"]
 
@@ -69,22 +84,23 @@ export default function AdminDashboard() {
   if (admin.status === "loading") {
     return <p className="p-8 text-muted-foreground">Loading…</p>
   }
-  if (admin.status !== "admin") return <Navigate to="/admin/login" replace />
+  if (admin.status !== "allowed") return <Navigate to="/admin/login" replace />
   return <Dashboard email={admin.email} />
 }
 
 function Dashboard({ email }: { email: string }) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [events, setEvents] = useState<CommunityEvent[]>([])
-  const [documents, setDocuments] = useState<CommunityDocument[]>([])
+  const [documents, setDocuments] = useState<AdminDocument[]>([])
   const [bearers, setBearers] = useState<Bearer[]>([])
   const [error, setError] = useState("")
 
   const refresh = useCallback(() => {
+    forgetLists() // another admin may have changed something
     Promise.all([
       api.announcements.list().then(setAnnouncements),
       api.events.list().then(setEvents),
-      api.documents.list().then(setDocuments),
+      loadDocuments().then(setDocuments),
       api.bearers.list().then(setBearers),
     ]).then(
       () => setError(""),
@@ -135,6 +151,8 @@ function Dashboard({ email }: { email: string }) {
           <StatCard icon={FileText} label="Documents" value={documents.length} />
           <StatCard icon={Users} label="Office Bearers" value={bearers.length} />
         </div>
+
+        <BackupReminder hasContent={announcements.length + events.length + documents.length > 0} />
 
         <Tabs defaultValue="announcements">
           <div className="-mx-4 overflow-x-auto px-4 pb-1">
@@ -299,6 +317,16 @@ function AnnouncementsTab({ items, onChange }: { items: Announcement[]; onChange
                 <TableCell>{a.is_pinned ? "Yes" : "—"}</TableCell>
                 <TableCell>{formatDate(a.created_at)}</TableCell>
                 <TableCell className="text-right">
+                  <Button asChild variant="ghost" size="icon-lg">
+                    <a
+                      href={whatsappLink(a)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Share ${a.title} on WhatsApp`}
+                    >
+                      <MessageCircle className="h-4 w-4 text-emerald-700" />
+                    </a>
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon-lg"
@@ -618,15 +646,15 @@ function EventsTab({ items, onChange }: { items: CommunityEvent[]; onChange: () 
 
 /* ---------------- Documents ---------------- */
 
-const emptyDocument = { title: "", description: "", category: "general", url: "" }
+const emptyDocument = { title: "", description: "", category: "general", url: "", is_private: false }
 const DRIVE_LINK = /^https:\/\/(drive|docs)\.google\.com\/.+/
 
-function DocumentsTab({ items, onChange }: { items: CommunityDocument[]; onChange: () => void }) {
+function DocumentsTab({ items, onChange }: { items: AdminDocument[]; onChange: () => void }) {
   const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState<CommunityDocument | null>(null)
+  const [editing, setEditing] = useState<AdminDocument | null>(null)
   const [form, setForm] = useState(emptyDocument)
   const { busy: saving, error: saveError, run, clearError } = useAction()
-  const [deleting, setDeleting] = useState<CommunityDocument | null>(null)
+  const [deleting, setDeleting] = useState<AdminDocument | null>(null)
 
   function openNew() {
     clearError()
@@ -634,10 +662,16 @@ function DocumentsTab({ items, onChange }: { items: CommunityDocument[]; onChang
     setForm(emptyDocument)
     setOpen(true)
   }
-  function openEdit(d: CommunityDocument) {
+  function openEdit(d: AdminDocument) {
     clearError()
     setEditing(d)
-    setForm({ title: d.title, description: d.description, category: d.category, url: d.url })
+    setForm({
+      title: d.title,
+      description: d.description,
+      category: d.category,
+      url: d.url,
+      is_private: d.is_private,
+    })
     setOpen(true)
   }
 
@@ -649,7 +683,8 @@ function DocumentsTab({ items, onChange }: { items: CommunityDocument[]; onChang
           "Paste the full link from Google Drive. It starts with https://drive.google.com or https://docs.google.com."
         )
       }
-      await api.documents.save(editing?.id ?? null, { ...form, url })
+      const { is_private, ...fields } = form
+      await api.documents.save(editing, { ...fields, url }, is_private)
     })
     if (saved) {
       setOpen(false)
@@ -698,7 +733,12 @@ function DocumentsTab({ items, onChange }: { items: CommunityDocument[]; onChang
             )}
             {items.map((d) => (
               <TableRow key={d.id}>
-                <TableCell className="font-medium">{d.title}</TableCell>
+                <TableCell className="font-medium">
+                  {d.is_private && (
+                    <Lock className="mr-1 inline h-4 w-4 text-amber-700" aria-label="Private" />
+                  )}
+                  {d.title}
+                </TableCell>
                 <TableCell>
                   <a
                     href={d.url}
@@ -747,11 +787,25 @@ function DocumentsTab({ items, onChange }: { items: CommunityDocument[]; onChang
           <DialogHeader>
             <DialogTitle>{editing ? "Edit" : "Add"} document</DialogTitle>
             <DialogDescription>
-              In Google Drive, set sharing to "Anyone with the link" as Viewer, then copy the link
-              here. Everyone can see what you add, so don't add private files.
+              Upload the file to Google Drive, set who can open it there, then paste its link here.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="space-y-2 rounded-lg border p-3">
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="document-private"
+                  checked={form.is_private}
+                  onCheckedChange={(v) => setForm({ ...form, is_private: v })}
+                />
+                <Label htmlFor="document-private">Private, such as an SOP</Label>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {form.is_private
+                  ? "Only readers and admins listed in Settings see this entry. In Drive, keep General access on Restricted and share the file with the same people. This switch does not change Drive."
+                  : 'Everyone sees this entry. In Drive, set General access to "Anyone with the link" as Viewer.'}
+              </p>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="document-title">Title</Label>
               <Input

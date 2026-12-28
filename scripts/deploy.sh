@@ -90,6 +90,7 @@ for _ in $(seq 30); do # a new index can take a few minutes to get ready
 done
 check "Visitors can read notices" "$READ" 200
 check "Visitors cannot post notices" "$(status -X POST -H 'Content-Type: application/json' -d '{"fields":{"title":{"stringValue":"x"}}}' "$FIRESTORE/documents/announcements?key=$KEY")" 403
+check "Visitors cannot see private documents" "$(status "$FIRESTORE/documents/private_documents?pageSize=1&key=$KEY")" 403
 check "Visitors cannot see the admin list" "$(status "$FIRESTORE/documents/admins?pageSize=1&key=$KEY")" 403
 
 [[ "$FAILED" == 0 ]] || stop "The site is online, but a check failed. Please send the lines above for help."

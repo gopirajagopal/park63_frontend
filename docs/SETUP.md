@@ -42,9 +42,21 @@ To undo a bad release: Firebase, **Hosting**, release history, **Roll back**. Th
 ## Running it
 
 - **Contact details and admins:** the site's Settings tab.
-- **Documents:** upload to Google Drive, share as "Anyone with the link, Viewer", paste the link in the
-  Documents tab. Everyone can see them, so don't add private files.
-- **Backup:** Settings, Download backup, once a month. The free plan has no automatic backups.
+- **Public documents:** upload to Google Drive, share as "Anyone with the link, Viewer", paste the link in
+  the Documents tab.
+- **Private documents, such as SOPs:**
+  1. In Drive, keep General access on **Restricted** and share the file as Viewer with the people who may
+     read it. Sharing one folder with one Google Group is less work than naming people on every file.
+  2. In the Documents tab, switch on **Private** and paste the link.
+  3. In Settings, add the same people under **Readers of private documents**. Admins can already see them.
+
+  The site protects the titles and links. Drive protects the file, so both lists matter: when someone
+  leaves, remove them in both. In Drive's sharing settings you can stop viewers downloading, printing and
+  copying, but nothing stops a screenshot, and there is no watermark.
+- **Change history:** Settings shows who changed what. It covers changes made through the site, not those
+  the project owner makes in the Firebase console.
+- **Backup:** Settings, Download backup, once a month. The admin area reminds you. The free plan has no
+  automatic backups. The file includes private titles and reader emails, so keep it private.
 - **Own web address:** Hosting, Add custom domain. Then add the same address under Authentication,
   Settings, Authorized domains, or sign-in will not work there.
 
@@ -54,8 +66,10 @@ To undo a bad release: Firebase, **Hosting**, release history, **Roll back**. Th
 | --- | --- | --- |
 | Visits | 10 GB of downloads a month | Google can switch the site off until next month |
 | Database | 50,000 reads and 20,000 writes a day, 1 GB stored | Pages show "free daily limit" until the next day |
+| Photos | 10 GB a month sent from the database | The database can stop sending data until next month |
 
-Opening the home page uses about 10 reads, plus one for each photo. Limits checked in December 2026:
+Opening the home page uses about 10 reads, plus one for each photo. Each photo is about 0.1 MB and is kept
+on the visitor's device after the first visit. Limits checked in December 2026:
 https://firebase.google.com/pricing
 
 ## Moving to the association's account

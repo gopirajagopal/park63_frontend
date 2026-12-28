@@ -9,11 +9,12 @@ import EventsPage from "@/pages/EventsPage"
 import DocumentsPage from "@/pages/DocumentsPage"
 import ContactPage from "@/pages/ContactPage"
 
-// Loaded only when needed, so residents don't download the admin area.
+// Loaded only when needed, so most residents don't download the sign-in or admin parts.
 const LoginPage = lazy(() => import("@/pages/LoginPage"))
+const PrivateDocumentsPage = lazy(() => import("@/pages/PrivateDocumentsPage"))
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"))
 
-function AdminArea({ children }: { children: React.ReactNode }) {
+function LoadedLater({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>{children}</Suspense>
   )
@@ -30,22 +31,30 @@ export default function App() {
           <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
+          <Route
+            path="/documents/private"
+            element={
+              <LoadedLater>
+                <PrivateDocumentsPage />
+              </LoadedLater>
+            }
+          />
           <Route path="/contact" element={<ContactPage />} />
         </Route>
         <Route
           path="/admin/login"
           element={
-            <AdminArea>
+            <LoadedLater>
               <LoginPage />
-            </AdminArea>
+            </LoadedLater>
           }
         />
         <Route
           path="/admin"
           element={
-            <AdminArea>
+            <LoadedLater>
               <AdminDashboard />
-            </AdminArea>
+            </LoadedLater>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

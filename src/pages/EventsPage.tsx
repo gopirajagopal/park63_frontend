@@ -7,7 +7,7 @@ import { EventCard } from "@/components/EventCard"
 import { LoadError } from "@/components/LoadError"
 import { PageHero } from "@/components/PageHero"
 
-const PAGE = 30
+const PAGE = 12
 
 export default function EventsPage() {
   const [maxPast, setMaxPast] = useState(PAGE)

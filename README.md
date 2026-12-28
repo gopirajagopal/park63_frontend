@@ -35,5 +35,9 @@ curl -X PATCH -H "Authorization: Bearer owner" -H "Content-Type: application/jso
 | --- | --- | --- |
 | `announcements`, `events`, `bearers`, `documents` | What the pages show | Yes |
 | `images` | Photos, shrunk to under 1 MB in the browser | One at a time |
+| `private_documents` | Links to restricted Drive files, such as SOPs | No, only `readers` and `admins` |
 | `settings/contact` | Address, phone, email, office hours | Yes |
+| `settings/backup` | When a backup was last downloaded | No |
+| `history` | Who changed what. Can't be edited | No |
+| `readers` | One document per reader of private documents, ID is their Google email | No |
 | `admins` | One document per admin, ID is their Google email | No |

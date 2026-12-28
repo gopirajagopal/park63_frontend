@@ -3,13 +3,14 @@ import { Link, useParams } from "react-router-dom"
 import { api } from "@/lib/api"
 import { useLoad, usePageTitle } from "@/lib/hooks"
 import { formatDate, formatDateTime } from "@/lib/format"
+import { whatsappLink } from "@/lib/share"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { LoadError } from "@/components/LoadError"
 import { StoredImage } from "@/components/StoredImage"
-import { ArrowLeft, CalendarClock, Pin, Tag } from "lucide-react"
+import { ArrowLeft, CalendarClock, MessageCircle, Pin, Tag } from "lucide-react"
 
 export default function AnnouncementDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -110,6 +111,12 @@ export default function AnnouncementDetailPage() {
           {item.content}
         </p>
       </div>
+
+      <Button asChild variant="outline" size="lg" className="mt-8 rounded-full">
+        <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer">
+          <MessageCircle className="mr-1 h-4 w-4" /> Share on WhatsApp
+        </a>
+      </Button>
     </article>
   )
 }

@@ -15,11 +15,13 @@ import {
   where,
   writeBatch,
   type DocumentData,
+  type Firestore,
   type QueryConstraint,
+  type WriteBatch,
 } from "firebase/firestore/lite"
 import { getDb } from "@/lib/firebase"
 import { todayInIndia } from "@/lib/format"
-import { prepareImage } from "@/lib/image"
+import { keptPhoto, prepareImage } from "@/lib/image"
 
 interface Stored {
   id: string
@@ -60,6 +62,14 @@ export interface CommunityDocument extends Stored {
   url: string
 }
 
+export interface HistoryEntry {
+  id: string
+  at: string
+  by: string
+  action: string
+  item: string
+}
+
 export interface ContactInfo {
   address: string
   phone: string
@@ -83,6 +93,45 @@ export interface ImageChange {
 
 type Fields<T> = Omit<T, keyof Stored | "image_id">
 
+const LABELS: Record<string, string> = {
+  announcements: "announcement",
+  events: "event",
+  bearers: "office bearer",
+  documents: "document",
+  private_documents: "private document",
+}
+
+let actor = ""
+/** Tells this file who is signed in, for the change history. */
+export function setActor(email: string) {
+  actor = email
+}
+
+/** Adds a line to the change history, saved together with the change itself. */
+function record(db: Firestore, batch: WriteBatch, action: string, item = "") {
+  batch.set(doc(collection(db, "history")), {
+    at: serverTimestamp(),
+    by: actor,
+    action,
+    item: item.slice(0, 200),
+  })
+}
+
+/** Keeps public lists for two minutes, so moving between pages costs no new reads. */
+const KEEP_MS = 2 * 60 * 1000
+const kept = new Map<string, { at: number; data: Promise<unknown> }>()
+export function forgetLists() {
+  kept.clear()
+}
+function keep<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const found = kept.get(key)
+  if (found && Date.now() - found.at < KEEP_MS) return found.data as Promise<T>
+  const data = load()
+  kept.set(key, { at: Date.now(), data })
+  data.catch(() => kept.delete(key))
+  return data
+}
+
 /** The most records one request may read, also enforced by firestore.rules. */
 export const MAX_LIST = 500
 
@@ -98,6 +147,21 @@ function toPlain(data: DocumentData): DocumentData {
 async function list<T>(name: string, ...constraints: QueryConstraint[]): Promise<T[]> {
   const snap = await getDocs(query(collection(await getDb(), name), ...constraints))
   return snap.docs.map((d) => ({ id: d.id, ...toPlain(d.data()) }) as T)
+}
+
+/** Every record, however many there are. */
+async function listAll<T extends { id: string }>(name: string, page = MAX_LIST): Promise<T[]> {
+  const all: T[] = []
+  for (;;) {
+    const rows: T[] = await list(
+      name,
+      orderBy(documentId()),
+      ...(all.length ? [startAfter(all[all.length - 1].id)] : []),
+      limit(page)
+    )
+    all.push(...rows)
+    if (rows.length < page) return all
+  }
 }
 
 async function get<T>(name: string, id: string): Promise<T | null> {
@@ -126,15 +190,73 @@ async function save(name: string, id: string | null, fields: object, image?: Ima
 
   if (id) batch.update(doc(db, name, id), data)
   else batch.set(doc(collection(db, name)), { ...data, created_at: serverTimestamp() })
+  const { title, name: person } = fields as { title?: string; name?: string }
+  record(db, batch, `${id ? "Edited" : "Added"} ${LABELS[name]}`, title ?? person)
   await batch.commit()
+  forgetLists()
 }
 
-async function remove(name: string, item: { id: string; image_id?: string | null }) {
+/** Private documents are kept apart, so moving one means deleting the other copy. */
+async function saveDocument(
+  item: (CommunityDocument & { is_private: boolean }) | null,
+  data: Fields<CommunityDocument>,
+  isPrivate: boolean
+) {
+  const name = isPrivate ? "private_documents" : "documents"
+  if (!item || item.is_private === isPrivate) return save(name, item?.id ?? null, data)
+  const db = await getDb()
+  const batch = writeBatch(db)
+  batch.set(doc(db, name, item.id), {
+    ...data,
+    created_at: Timestamp.fromDate(new Date(item.created_at)),
+    updated_at: serverTimestamp(),
+  })
+  batch.delete(doc(db, isPrivate ? "documents" : "private_documents", item.id))
+  record(db, batch, `Made document ${isPrivate ? "private" : "public"}`, data.title)
+  await batch.commit()
+  forgetLists()
+}
+
+async function remove(
+  name: string,
+  item: { id: string; image_id?: string | null; title?: string; name?: string }
+) {
   const db = await getDb()
   const batch = writeBatch(db)
   batch.delete(doc(db, name, item.id))
   if (item.image_id) batch.delete(doc(db, "images", item.image_id))
+  record(db, batch, `Deleted ${LABELS[name]}`, item.title ?? item.name)
   await batch.commit()
+  forgetLists()
+}
+
+const cleanEmail = (email: string) => email.trim().toLowerCase()
+
+/** People listed by email, in "admins" or "readers". */
+function people(name: "admins" | "readers", label: string) {
+  return {
+    has: async (email: string) => (await get(name, email)) !== null,
+    list: async () => (await listAll(name)).map((p) => p.id),
+    add: async (emails: string[]) => {
+      const db = await getDb()
+      const ids = [...new Set(emails.map(cleanEmail))]
+      // Small groups, because the security rules limit the checks in one request.
+      for (let i = 0; i < ids.length; i += 10) {
+        const group = ids.slice(i, i + 10)
+        const batch = writeBatch(db)
+        for (const id of group) batch.set(doc(db, name, id), { added_at: serverTimestamp() })
+        record(db, batch, `Added ${label}`, group.join(", "))
+        await batch.commit()
+      }
+    },
+    remove: async (email: string) => {
+      const db = await getDb()
+      const batch = writeBatch(db)
+      batch.delete(doc(db, name, email))
+      record(db, batch, `Removed ${label}`, email)
+      await batch.commit()
+    },
+  }
 }
 
 const imageCache = new Map<string, Promise<string | null>>()
@@ -143,11 +265,13 @@ let contactCache: Promise<ContactInfo> | null = null
 export const api = {
   announcements: {
     list: (max = MAX_LIST) =>
-      list<Announcement>(
-        "announcements",
-        orderBy("is_pinned", "desc"),
-        orderBy("created_at", "desc"),
-        limit(max)
+      keep(`announcements ${max}`, () =>
+        list<Announcement>(
+          "announcements",
+          orderBy("is_pinned", "desc"),
+          orderBy("created_at", "desc"),
+          limit(max)
+        )
       ),
     get: (id: string) => get<Announcement>("announcements", id),
     save: (id: string | null, data: Fields<Announcement>, image: ImageChange) =>
@@ -158,22 +282,28 @@ export const api = {
   events: {
     /** Latest date first. */
     list: (max = MAX_LIST) =>
-      list<CommunityEvent>("events", orderBy("event_date", "desc"), limit(max)),
+      keep(`events ${max}`, () =>
+        list<CommunityEvent>("events", orderBy("event_date", "desc"), limit(max))
+      ),
     /** Soonest first, starting today. */
     upcoming: (max = MAX_LIST) =>
-      list<CommunityEvent>(
-        "events",
-        where("event_date", ">=", todayInIndia()),
-        orderBy("event_date", "asc"),
-        limit(max)
+      keep(`upcoming ${max}`, () =>
+        list<CommunityEvent>(
+          "events",
+          where("event_date", ">=", todayInIndia()),
+          orderBy("event_date", "asc"),
+          limit(max)
+        )
       ),
     /** Most recent first. */
     past: (max: number) =>
-      list<CommunityEvent>(
-        "events",
-        where("event_date", "<", todayInIndia()),
-        orderBy("event_date", "desc"),
-        limit(max)
+      keep(`past ${max}`, () =>
+        list<CommunityEvent>(
+          "events",
+          where("event_date", "<", todayInIndia()),
+          orderBy("event_date", "desc"),
+          limit(max)
+        )
       ),
     save: (id: string | null, data: Fields<CommunityEvent>, image: ImageChange) =>
       save("events", id, data, image),
@@ -181,7 +311,10 @@ export const api = {
   },
 
   bearers: {
-    list: () => list<Bearer>("bearers", orderBy("sort_order", "asc"), limit(MAX_LIST)),
+    list: () =>
+      keep("bearers", () =>
+        list<Bearer>("bearers", orderBy("sort_order", "asc"), limit(MAX_LIST))
+      ),
     save: (id: string | null, data: Fields<Bearer>, image: ImageChange) =>
       save("bearers", id, data, image),
     remove: (item: Bearer) => remove("bearers", item),
@@ -189,16 +322,22 @@ export const api = {
 
   documents: {
     list: () =>
-      list<CommunityDocument>("documents", orderBy("created_at", "desc"), limit(MAX_LIST)),
-    save: (id: string | null, data: Fields<CommunityDocument>) => save("documents", id, data),
-    remove: (item: CommunityDocument) => remove("documents", item),
+      keep("documents", () =>
+        list<CommunityDocument>("documents", orderBy("created_at", "desc"), limit(MAX_LIST))
+      ),
+    /** Refused by the database unless the person is a reader or an admin. */
+    listPrivate: () =>
+      list<CommunityDocument>("private_documents", orderBy("created_at", "desc"), limit(MAX_LIST)),
+    save: saveDocument,
+    remove: (item: CommunityDocument & { is_private: boolean }) =>
+      remove(item.is_private ? "private_documents" : "documents", item),
   },
 
   images: {
     get: (id: string) => {
       let data = imageCache.get(id)
       if (!data) {
-        data = get<{ data: string }>("images", id).then((i) => i?.data ?? null)
+        data = keptPhoto(id, async () => (await get<{ data: string }>("images", id))?.data ?? null)
         data.catch(() => imageCache.delete(id))
         imageCache.set(id, data)
       }
@@ -220,29 +359,51 @@ export const api = {
       return contactCache
     },
     save: async (data: ContactInfo) => {
-      await setDoc(doc(await getDb(), "settings", "contact"), { ...data })
+      const db = await getDb()
+      const batch = writeBatch(db)
+      batch.set(doc(db, "settings", "contact"), { ...data })
+      record(db, batch, "Edited contact details")
+      await batch.commit()
       contactCache = null
     },
   },
 
-  admins: {
-    isAdmin: async (email: string) => (await get("admins", email)) !== null,
-    list: async () => (await list<{ id: string }>("admins", limit(MAX_LIST))).map((a) => a.id),
-    add: async (email: string) => {
-      const id = email.trim().toLowerCase()
-      await setDoc(doc(await getDb(), "admins", id), { added_at: serverTimestamp() })
-    },
-    remove: async (email: string) => deleteDoc(doc(await getDb(), "admins", email)),
+  admins: people("admins", "admin"),
+  readers: people("readers", "reader"),
+
+  history: {
+    list: (max: number) => list<HistoryEntry>("history", orderBy("at", "desc"), limit(max)),
   },
 
-  backup: { create: createBackup, restore: restoreBackup },
+  backup: {
+    create: createBackup,
+    restore: restoreBackup,
+    /** When someone last downloaded a backup. */
+    last: async () => (await get<{ at: string }>("settings", "backup"))?.at ?? null,
+    markDone: async () => {
+      const db = await getDb()
+      const batch = writeBatch(db)
+      batch.set(doc(db, "settings", "backup"), { at: serverTimestamp() })
+      record(db, batch, "Downloaded a backup")
+      await batch.commit()
+    },
+  },
 }
 
 /* ---------------- Backup ---------------- */
 
 // Photos first, so a restored item never points to a missing photo.
-const BACKUP_COLLECTIONS = ["images", "announcements", "events", "bearers", "documents", "settings"]
-const DATE_FIELDS = ["created_at", "updated_at"]
+const BACKUP_COLLECTIONS = [
+  "images",
+  "announcements",
+  "events",
+  "bearers",
+  "documents",
+  "private_documents",
+  "readers",
+  "settings",
+]
+const DATE_FIELDS = ["created_at", "updated_at", "added_at"]
 
 export interface Backup {
   app: "park63"
@@ -251,7 +412,7 @@ export interface Backup {
   collections: Record<string, Record<string, DocumentData>>
 }
 
-/** Everything the site shows. The admin list is left out on purpose. */
+/** Everything the site shows. The admin list and history are left out on purpose. */
 async function createBackup(): Promise<Backup> {
   const collections: Backup["collections"] = {}
   for (const name of BACKUP_COLLECTIONS) {
@@ -260,18 +421,8 @@ async function createBackup(): Promise<Backup> {
       const contact = await get<ContactInfo & { id: string }>(name, "contact")
       if (contact) records.contact = contact
     } else {
-      const page = name === "images" ? 20 : MAX_LIST
-      let last: string | null = null
-      for (;;) {
-        const rows: { id: string }[] = await list(
-          name,
-          orderBy(documentId()),
-          ...(last ? [startAfter(last)] : []),
-          limit(page)
-        )
-        for (const row of rows) records[row.id] = row
-        if (rows.length < page) break
-        last = rows[rows.length - 1].id
+      for (const row of await listAll(name, name === "images" ? 20 : MAX_LIST)) {
+        records[row.id] = row
       }
     }
     collections[name] = Object.fromEntries(
@@ -298,6 +449,9 @@ async function restoreBackup(text: string): Promise<number> {
     for (const [id, saved] of Object.entries(backup.collections[name] ?? {})) {
       // Photos are never edited, so one that still exists needs no write.
       if (name === "images" && (await getDoc(doc(db, name, id))).exists()) continue
+      // A document made private since the backup must not become public again.
+      if (name === "documents" && (await get("private_documents", id))) continue
+      if (name === "private_documents") await deleteDoc(doc(db, "documents", id))
       const data = { ...saved }
       for (const field of DATE_FIELDS) {
         if (typeof data[field] === "string") {
@@ -308,8 +462,12 @@ async function restoreBackup(text: string): Promise<number> {
       count++
     }
   }
+  const batch = writeBatch(db)
+  record(db, batch, "Restored a backup", `${count} records`)
+  await batch.commit()
   contactCache = null
   imageCache.clear()
+  forgetLists()
   return count
 }
 

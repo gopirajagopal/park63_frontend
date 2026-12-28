@@ -1,17 +1,16 @@
+import { Link } from "react-router-dom"
 import { api } from "@/lib/api"
-import { formatDate } from "@/lib/format"
 import { useLoad } from "@/lib/hooks"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { DocumentList } from "@/components/DocumentList"
 import { LoadError } from "@/components/LoadError"
 import { PageHero } from "@/components/PageHero"
-import { ExternalLink, FileText } from "lucide-react"
+import { Lock } from "lucide-react"
 
 export default function DocumentsPage() {
   const { data, error, reload, loading } = useLoad(api.documents.list)
   const documents = data ?? []
-  const categories = [...new Set(documents.map((d) => d.category))]
 
   return (
     <div>
@@ -32,53 +31,24 @@ export default function DocumentsPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-8">
-            {categories.map((cat) => (
-              <div key={cat}>
-                <h2 className="mb-3">
-                  <Badge variant="secondary" className="capitalize">
-                    {cat}
-                  </Badge>
-                </h2>
-                <div className="divide-y overflow-hidden rounded-2xl border shadow-sm">
-                  {documents
-                    .filter((d) => d.category === cat)
-                    .map((d) => (
-                      <div
-                        key={d.id}
-                        className="flex flex-col gap-3 p-4 transition-colors hover:bg-emerald-50/60 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="flex min-w-0 items-start gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-700/10">
-                            <FileText className="h-5 w-5 text-emerald-700" />
-                          </div>
-                          <div className="min-w-0 break-words">
-                            <div className="font-medium">{d.title}</div>
-                            {d.description && (
-                              <div className="text-sm text-muted-foreground">{d.description}</div>
-                            )}
-                            <div className="text-xs text-muted-foreground">
-                              Added {formatDate(d.created_at)}
-                            </div>
-                          </div>
-                        </div>
-                        <Button asChild variant="outline" size="lg" className="shrink-0 rounded-full">
-                          <a
-                            href={d.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Open ${d.title}`}
-                          >
-                            <ExternalLink className="mr-1 h-4 w-4" /> Open
-                          </a>
-                        </Button>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <DocumentList documents={documents} />
         )}
+        <Card className="mt-10">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <Lock className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <div className="min-w-0">
+                <h2 className="font-medium">Private documents</h2>
+                <p className="text-sm text-muted-foreground">
+                  SOPs and other internal files. Sign in with a Google account the committee has added.
+                </p>
+              </div>
+            </div>
+            <Button asChild size="lg" variant="outline" className="rounded-full">
+              <Link to="/documents/private">Sign in to view</Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
