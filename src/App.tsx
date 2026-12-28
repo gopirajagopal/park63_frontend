@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { SiteLayout } from "@/components/SiteLayout"
 import HomePage from "@/pages/HomePage"
@@ -7,13 +8,15 @@ import AnnouncementDetailPage from "@/pages/AnnouncementDetailPage"
 import EventsPage from "@/pages/EventsPage"
 import DocumentsPage from "@/pages/DocumentsPage"
 import ContactPage from "@/pages/ContactPage"
-import LoginPage from "@/pages/LoginPage"
-import AdminDashboard from "@/pages/AdminDashboard"
-import { getToken } from "@/lib/api"
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  if (!getToken()) return <Navigate to="/admin/login" replace />
-  return <>{children}</>
+// Loaded only when needed, so residents don't download the admin area.
+const LoginPage = lazy(() => import("@/pages/LoginPage"))
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"))
+
+function AdminArea({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>{children}</Suspense>
+  )
 }
 
 export default function App() {
@@ -29,13 +32,20 @@ export default function App() {
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/contact" element={<ContactPage />} />
         </Route>
-        <Route path="/admin/login" element={<LoginPage />} />
+        <Route
+          path="/admin/login"
+          element={
+            <AdminArea>
+              <LoginPage />
+            </AdminArea>
+          }
+        />
         <Route
           path="/admin"
           element={
-            <ProtectedRoute>
+            <AdminArea>
               <AdminDashboard />
-            </ProtectedRoute>
+            </AdminArea>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,20 +1,20 @@
-import { useEffect, useState } from "react"
-import { api, type Announcement } from "@/lib/api"
+import { useCallback, useState } from "react"
+import { api } from "@/lib/api"
+import { useLoad } from "@/lib/hooks"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { AnnouncementCard } from "@/components/AnnouncementCard"
+import { LoadError } from "@/components/LoadError"
 import { PageHero } from "@/components/PageHero"
 
-export default function AnnouncementsPage() {
-  const [items, setItems] = useState<Announcement[]>([])
-  const [loading, setLoading] = useState(true)
+const PAGE = 30
 
-  useEffect(() => {
-    api.announcements
-      .list()
-      .then(setItems)
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
+export default function AnnouncementsPage() {
+  const [max, setMax] = useState(PAGE)
+  // One extra record shows whether there are older ones left to load.
+  const load = useCallback(() => api.announcements.list(max + 1), [max])
+  const { data, error, reload, loading } = useLoad(load)
+  const items = data?.slice(0, max) ?? []
 
   return (
     <div>
@@ -24,7 +24,9 @@ export default function AnnouncementsPage() {
         description="Official notices and circulars from the association"
       />
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        {loading ? (
+        {error ? (
+          <LoadError message={error} onRetry={reload} />
+        ) : loading ? (
           <p className="text-muted-foreground">Loading…</p>
         ) : items.length === 0 ? (
           <Card className="rounded-2xl">
@@ -33,11 +35,20 @@ export default function AnnouncementsPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((a) => (
-              <AnnouncementCard key={a.id} announcement={a} />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {items.map((a) => (
+                <AnnouncementCard key={a.id} announcement={a} />
+              ))}
+            </div>
+            {data!.length > max && (
+              <div className="mt-8 text-center">
+                <Button variant="outline" size="lg" onClick={() => setMax(max + PAGE)}>
+                  Show older announcements
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

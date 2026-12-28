@@ -1,35 +1,25 @@
-import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import {
-  api,
-  type Announcement,
-  type CommunityEvent,
-} from "@/lib/api"
+import { api } from "@/lib/api"
+import { dayAndMonth } from "@/lib/format"
+import { useLoad, usePageTitle } from "@/lib/hooks"
+import { LoadError } from "@/components/LoadError"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { AnnouncementCard } from "@/components/AnnouncementCard"
 import { EventCard } from "@/components/EventCard"
-import {
-  Building2,
-  CalendarDays,
-  FileText,
-  Megaphone,
-  ArrowRight,
-  Sparkles,
-} from "lucide-react"
+import { Building2, CalendarDays, FileText, Megaphone, ArrowRight, Sparkles } from "lucide-react"
+
+const loadNotices = () => api.announcements.list(6)
+const loadUpcoming = () => api.events.upcoming(3)
 
 export default function HomePage() {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([])
-  const [events, setEvents] = useState<CommunityEvent[]>([])
-
-  useEffect(() => {
-    api.announcements.list().then(setAnnouncements).catch(() => {})
-    api.events.list().then(setEvents).catch(() => {})
-  }, [])
-
-  const upcoming = events
-    .filter((e) => new Date(e.event_date) >= new Date(new Date().toDateString()))
-    .slice(0, 3)
+  usePageTitle("")
+  const notices = useLoad(loadNotices)
+  const events = useLoad(loadUpcoming)
+  const announcements = notices.data ?? []
+  const upcoming = events.data ?? []
+  const topNotice = announcements[0]
+  const nextEvent = upcoming[0]
 
   const tickerItems = announcements.slice(0, 6)
 
@@ -66,55 +56,77 @@ export default function HomePage() {
               className="animate-fade-up mt-6 max-w-xl text-lg leading-relaxed text-emerald-100/90"
               style={{ animationDelay: "0.2s" }}
             >
-              Enhancing quality of life for every resident — maintenance,
-              community events, and transparent governance for our homes.
+              Enhancing quality of life for every resident — maintenance, community events, and
+              transparent governance for our homes.
             </p>
             <div
               className="animate-fade-up mt-9 flex flex-wrap gap-3"
               style={{ animationDelay: "0.3s" }}
             >
-              <Link to="/announcements">
-                <Button
-                  size="lg"
-                  className="bg-white text-emerald-950 shadow-lg shadow-emerald-950/30 hover:bg-emerald-50"
-                >
+              <Button
+                asChild
+                size="lg"
+                className="bg-white text-emerald-950 shadow-lg shadow-emerald-950/30 hover:bg-emerald-50"
+              >
+                <Link to="/announcements">
                   <Megaphone className="mr-2 h-4 w-4" />
                   View Announcements
-                </Button>
-              </Link>
-              <Link to="/about">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/30 bg-white/5 text-white backdrop-blur hover:bg-white/15 hover:text-white"
-                >
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/30 bg-white/5 text-white backdrop-blur hover:bg-white/15 hover:text-white"
+              >
+                <Link to="/about">
                   About the Association
                   <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
 
-          {/* Floating photo card */}
-          <div className="animate-fade-up hidden lg:block" style={{ animationDelay: "0.35s" }}>
-            <div className="animate-float-slow rounded-3xl border border-white/20 bg-white/10 p-2.5 shadow-2xl backdrop-blur-md">
-              <div className="relative overflow-hidden rounded-2xl">
-                <img
-                  src="/apartment.jpg"
-                  alt="Children's play area at Shriram Park63"
-                  className="aspect-[4/5] w-full object-cover"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-emerald-950/80 via-emerald-950/30 to-transparent px-6 pb-5 pt-16">
-                  <p className="font-display text-xl text-white">
-                    A community that cares
+          {/* At a glance */}
+          {(topNotice || nextEvent) && (
+            <div
+              className="animate-fade-up space-y-3 rounded-3xl border border-white/20 bg-white/10 p-4 shadow-2xl"
+              style={{ animationDelay: "0.35s" }}
+            >
+              {topNotice && (
+                <Link
+                  to={`/announcements/${topNotice.id}`}
+                  className="block rounded-2xl bg-emerald-950/50 p-5 transition-colors hover:bg-emerald-950/70"
+                >
+                  <p className="text-sm text-amber-300">
+                    {topNotice.is_pinned ? "Important notice" : "Latest notice"}
                   </p>
-                  <p className="mt-1 text-sm text-emerald-100/90">
-                    Homes overlooking the Vandalur forest reserve
+                  <p className="font-display mt-1 line-clamp-3 break-words text-xl leading-snug">
+                    {topNotice.title}
                   </p>
-                </div>
-              </div>
+                </Link>
+              )}
+              {nextEvent && (
+                <Link
+                  to="/events"
+                  className="flex items-center gap-4 rounded-2xl bg-emerald-950/50 p-5 transition-colors hover:bg-emerald-950/70"
+                >
+                  <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-emerald-950">
+                    <span className="font-display text-xl font-semibold leading-none">
+                      {dayAndMonth(nextEvent.event_date).day}
+                    </span>
+                    <span className="text-xs">{dayAndMonth(nextEvent.event_date).month}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm text-amber-300">Next event</span>
+                    <span className="font-display line-clamp-2 break-words text-xl leading-snug">
+                      {nextEvent.title}
+                    </span>
+                  </span>
+                </Link>
+              )}
             </div>
-          </div>
+          )}
         </div>
 
         {/* Announcement ticker */}
@@ -129,6 +141,9 @@ export default function HomePage() {
                   {[...tickerItems, ...tickerItems].map((a, i) => (
                     <Link
                       key={i}
+                      // The second copy only fills the loop, so keep it out of tab order.
+                      tabIndex={i < tickerItems.length ? undefined : -1}
+                      aria-hidden={i < tickerItems.length ? undefined : true}
                       to={`/announcements/${a.id}`}
                       className="transition-colors hover:text-amber-200"
                     >
@@ -150,10 +165,30 @@ export default function HomePage() {
         </h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: Megaphone, title: "Announcements", desc: "Official notices & circulars from the association.", to: "/announcements" },
-            { icon: CalendarDays, title: "Events", desc: "Community gatherings, meetings & celebrations.", to: "/events" },
-            { icon: FileText, title: "Documents", desc: "Forms, meeting minutes & reports to download.", to: "/documents" },
-            { icon: Building2, title: "Community", desc: "Run by residents, for the residents of Park63.", to: "/about" },
+            {
+              icon: Megaphone,
+              title: "Announcements",
+              desc: "Official notices & circulars from the association.",
+              to: "/announcements",
+            },
+            {
+              icon: CalendarDays,
+              title: "Events",
+              desc: "Community gatherings, meetings & celebrations.",
+              to: "/events",
+            },
+            {
+              icon: FileText,
+              title: "Documents",
+              desc: "Forms, meeting minutes & reports to read.",
+              to: "/documents",
+            },
+            {
+              icon: Building2,
+              title: "Community",
+              desc: "Run by residents, for the residents of Park63.",
+              to: "/about",
+            },
           ].map((f, i) => (
             <Link key={f.title} to={f.to} className="group">
               <Card
@@ -165,9 +200,7 @@ export default function HomePage() {
                     <f.icon className="h-6 w-6" />
                   </div>
                   <h3 className="font-display mt-4 text-lg font-semibold">{f.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                    {f.desc}
-                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
                   <span className="mt-3 inline-flex items-center text-sm font-medium text-emerald-700 opacity-0 transition-opacity group-hover:opacity-100">
                     Explore <ArrowRight className="ml-1 h-3.5 w-3.5" />
                   </span>
@@ -188,13 +221,21 @@ export default function HomePage() {
                 Latest announcements
               </h2>
             </div>
-            <Link to="/announcements">
-              <Button variant="outline" className="rounded-full border-emerald-700/30 text-emerald-800 hover:bg-emerald-700 hover:text-white">
+            <Button
+              asChild
+              variant="outline"
+              className="rounded-full border-emerald-700/30 text-emerald-800 hover:bg-emerald-700 hover:text-white"
+            >
+              <Link to="/announcements">
                 View all <ArrowRight className="ml-1 h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
-          {announcements.length === 0 ? (
+          {notices.error ? (
+            <LoadError message={notices.error} onRetry={notices.reload} />
+          ) : notices.loading ? (
+            <p className="text-muted-foreground">Loading…</p>
+          ) : announcements.length === 0 ? (
             <Card className="rounded-2xl">
               <CardContent className="py-12 text-center text-muted-foreground">
                 No announcements yet. Check back soon.
@@ -219,13 +260,21 @@ export default function HomePage() {
               Upcoming events
             </h2>
           </div>
-          <Link to="/events">
-            <Button variant="outline" className="rounded-full border-emerald-700/30 text-emerald-800 hover:bg-emerald-700 hover:text-white">
+          <Button
+            asChild
+            variant="outline"
+            className="rounded-full border-emerald-700/30 text-emerald-800 hover:bg-emerald-700 hover:text-white"
+          >
+            <Link to="/events">
               View all <ArrowRight className="ml-1 h-4 w-4" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
-        {upcoming.length === 0 ? (
+        {events.error ? (
+          <LoadError message={events.error} onRetry={events.reload} />
+        ) : events.loading ? (
+          <p className="text-muted-foreground">Loading…</p>
+        ) : upcoming.length === 0 ? (
           <Card className="rounded-2xl">
             <CardContent className="py-12 text-center text-muted-foreground">
               No upcoming events scheduled.
@@ -249,15 +298,19 @@ export default function HomePage() {
                 Have a suggestion or concern?
               </h2>
               <p className="mt-3 max-w-lg text-emerald-100/90">
-                The association office is here to help. Reach out with queries,
-                ideas, or to report an issue in the community.
+                The association office is here to help. Reach out with queries, ideas, or to report
+                an issue in the community.
               </p>
             </div>
-            <Link to="/contact">
-              <Button size="lg" className="bg-amber-400 font-semibold text-emerald-950 hover:bg-amber-300">
+            <Button
+              asChild
+              size="lg"
+              className="bg-amber-400 font-semibold text-emerald-950 hover:bg-amber-300"
+            >
+              <Link to="/contact">
                 Contact Us <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
