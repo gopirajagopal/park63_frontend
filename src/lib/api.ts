@@ -23,6 +23,7 @@ import type { Register } from "@/lib/assistant"
 import { getDb } from "@/lib/firebase"
 import { todayInIndia } from "@/lib/format"
 import { keptPhoto, prepareImage } from "@/lib/image"
+import { isPdf, pdfToPictures } from "@/lib/pdf"
 
 interface Stored {
   id: string
@@ -35,7 +36,10 @@ export interface Announcement extends Stored {
   content: string
   category: string
   is_pinned: boolean
+  /** The photo, or a small picture of the PDF's first page. */
   image_id: string | null
+  /** Pictures of each page, when a PDF was added. Older notices don't have this. */
+  pages?: string[]
 }
 
 export interface CommunityEvent extends Stored {
@@ -103,9 +107,11 @@ export interface ImageChange {
   file: File | null
   remove: boolean
   currentId: string | null
+  /** Given only for items that can hold a PDF: the pages saved now. */
+  currentPages?: string[]
 }
 
-type Fields<T> = Omit<T, keyof Stored | "image_id">
+type Fields<T> = Omit<T, keyof Stored | "image_id" | "pages">
 
 const LABELS: Record<string, string> = {
   announcements: "announcement",
@@ -190,15 +196,28 @@ async function save(name: string, id: string | null, fields: object, image?: Ima
   const data: DocumentData = { ...fields, updated_at: serverTimestamp() }
 
   if (image) {
+    const add = (picture: string) => {
+      const ref = doc(collection(db, "images"))
+      batch.set(ref, { data: picture })
+      return ref.id
+    }
     if (image.file) {
-      const photo = doc(collection(db, "images"))
-      batch.set(photo, { data: await prepareImage(image.file) })
-      data.image_id = photo.id
+      if (image.currentPages && isPdf(image.file)) {
+        const { cover, pages } = await pdfToPictures(image.file)
+        data.image_id = add(cover)
+        data.pages = pages.map(add)
+      } else {
+        data.image_id = add(await prepareImage(image.file))
+        if (image.currentPages) data.pages = []
+      }
     } else if (image.remove || !id) {
       data.image_id = null
     }
     if (image.currentId && (image.file || image.remove)) {
-      batch.delete(doc(db, "images", image.currentId))
+      for (const old of [image.currentId, ...(image.currentPages ?? [])]) {
+        batch.delete(doc(db, "images", old))
+      }
+      if (image.remove && !image.file && image.currentPages) data.pages = []
     }
   }
 
@@ -233,12 +252,14 @@ async function saveDocument(
 
 async function remove(
   name: string,
-  item: { id: string; image_id?: string | null; title?: string; name?: string }
+  item: { id: string; image_id?: string | null; pages?: string[]; title?: string; name?: string }
 ) {
   const db = await getDb()
   const batch = writeBatch(db)
   batch.delete(doc(db, name, item.id))
-  if (item.image_id) batch.delete(doc(db, "images", item.image_id))
+  for (const picture of [item.image_id, ...(item.pages ?? [])]) {
+    if (picture) batch.delete(doc(db, "images", picture))
+  }
   record(db, batch, `Deleted ${LABELS[name]}`, item.title ?? item.name)
   await batch.commit()
   forgetLists()

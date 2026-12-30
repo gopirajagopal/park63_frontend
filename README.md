@@ -34,7 +34,7 @@ curl -X PATCH -H "Authorization: Bearer owner" -H "Content-Type: application/jso
 | Collection | Holds | Public |
 | --- | --- | --- |
 | `announcements`, `events`, `bearers`, `documents` | What the pages show | Yes |
-| `images` | Photos, shrunk to under 1 MB in the browser | One at a time |
+| `images` | Photos and PDF pages, shrunk to under 1 MB in the browser | One at a time |
 | `private_documents` | Drive links that need a sign-in | No, but anyone signed in with Google can |
 | `settings/contact` | Address, phone, email, office hours | Yes |
 | `rules/register` | Community rules that "Ask Park63" answers from, as one JSON text | Yes |

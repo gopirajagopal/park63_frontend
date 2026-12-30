@@ -95,7 +95,18 @@ export default function AnnouncementDetailPage() {
           )}
       </div>
 
-      {item.image_id && (
+      {item.pages?.length ? (
+        <div className="mt-8 space-y-4">
+          {item.pages.map((page, i) => (
+            <StoredImage
+              key={page}
+              id={page}
+              alt={`Page ${i + 1} of ${item.pages!.length}`}
+              className="min-h-60 w-full rounded-lg border shadow-sm"
+            />
+          ))}
+        </div>
+      ) : item.image_id && (
         <StoredImage
           id={item.image_id}
           alt=""

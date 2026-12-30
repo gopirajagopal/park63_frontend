@@ -44,6 +44,8 @@ To undo a bad release: Firebase, **Hosting**, release history, **Roll back**. Th
 - **Contact details and admins:** the site's Settings tab.
 - **Public documents:** upload to Google Drive, share as "Anyone with the link, Viewer", paste the link in
   the Documents tab.
+- **PDF notices:** in the Announcements tab, choose a PDF of up to 10 pages under **Photo or PDF**. The site saves
+  a picture of each page, not the PDF itself, so links inside it can't be tapped. Longer files go under Documents.
 - **Private documents:**
   1. In Drive, set General access to **Anyone with the link, Viewer**, and turn off download, print and copy
      for viewers.

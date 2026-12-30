@@ -31,6 +31,37 @@ export async function keptPhoto(id: string, load: () => Promise<string | null>) 
   return data
 }
 
+/** Draws a picture as JPEG, smaller each time until it fits. Null if it never does. */
+export function shrink(
+  source: ImageBitmap | HTMLCanvasElement,
+  maxSide: number,
+  maxChars: number
+): string | null {
+  const longest = Math.max(source.width, source.height)
+  const canvas = document.createElement("canvas")
+  const ctx = canvas.getContext("2d")!
+  const draw = (scale: number) => {
+    canvas.width = Math.max(1, Math.round(source.width * scale))
+    canvas.height = Math.max(1, Math.round(source.height * scale))
+    ctx.fillStyle = "#fff" // transparent areas would otherwise turn black
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
+  }
+  // Small originals are kept as they are.
+  if (longest < 320) {
+    draw(1)
+    return canvas.toDataURL("image/jpeg", 0.9)
+  }
+  for (let side = Math.min(maxSide, longest); side >= 320; side = Math.floor(side * 0.75)) {
+    draw(side / longest)
+    for (const quality of [0.8, 0.65, 0.5]) {
+      const data = canvas.toDataURL("image/jpeg", quality)
+      if (data.length <= maxChars) return data
+    }
+  }
+  return null
+}
+
 /**
  * Shrinks a photo and re-encodes it as JPEG. Re-encoding also means only real
  * pictures get through, whatever the file claims to be, and drops location data.
@@ -42,29 +73,7 @@ export async function prepareImage(file: File): Promise<string> {
   } catch {
     throw new Error("This file could not be read as a photo. Please use a JPEG or PNG.")
   }
-  let side = Math.min(MAX_SIDE, Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement("canvas")
-  const ctx = canvas.getContext("2d")!
-  for (; side >= 320; side = Math.floor(side * 0.75)) {
-    const scale = side / Math.max(bitmap.width, bitmap.height)
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-    ctx.fillStyle = "#fff" // transparent areas would otherwise turn black
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    for (const quality of [0.8, 0.65, 0.5]) {
-      const data = canvas.toDataURL("image/jpeg", quality)
-      if (data.length <= MAX_IMAGE_CHARS) return data
-    }
-  }
-  // Small originals skip the loop above.
-  if (Math.max(bitmap.width, bitmap.height) < 320) {
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    ctx.fillStyle = "#fff"
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(bitmap, 0, 0)
-    return canvas.toDataURL("image/jpeg", 0.9)
-  }
-  throw new Error("This photo is too detailed to save. Please try a smaller one.")
+  const data = shrink(bitmap, MAX_SIDE, MAX_IMAGE_CHARS)
+  if (!data) throw new Error("This photo is too detailed to save. Please try a smaller one.")
+  return data
 }

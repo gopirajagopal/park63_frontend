@@ -19,6 +19,7 @@ import { RulesTab } from "@/components/admin/RulesTab"
 import { SettingsTab } from "@/components/admin/SettingsTab"
 import { useAction } from "@/components/admin/useAction"
 import { StoredImage } from "@/components/StoredImage"
+import { isPdf, MAX_PAGES } from "@/lib/pdf"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -259,7 +260,12 @@ function AnnouncementsTab({ items, onChange }: { items: Announcement[]; onChange
   }
 
   async function save() {
-    const image = { file: imageFile, remove: removeImage, currentId: editing?.image_id ?? null }
+    const image = {
+      file: imageFile,
+      remove: removeImage,
+      currentId: editing?.image_id ?? null,
+      currentPages: editing?.pages ?? [],
+    }
     if (await run(() => api.announcements.save(editing?.id ?? null, form, image))) {
       setOpen(false)
       onChange()
@@ -415,6 +421,7 @@ function AnnouncementsTab({ items, onChange }: { items: Announcement[]; onChange
               </div>
             </div>
             <ImageField
+              allowPdf
               existingId={editing?.image_id ?? null}
               file={imageFile}
               removeExisting={removeImage}
@@ -1101,12 +1108,14 @@ function BearersTab({ items, onChange }: { items: Bearer[]; onChange: () => void
 /* ---------------- Shared ---------------- */
 
 function ImageField({
+  allowPdf = false,
   existingId,
   file,
   removeExisting,
   onFileChange,
   onRemoveExisting,
 }: {
+  allowPdf?: boolean
   existingId: string | null
   file: File | null
   removeExisting: boolean
@@ -1116,7 +1125,7 @@ function ImageField({
   const [preview, setPreview] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!file) return setPreview(null)
+    if (!file || isPdf(file)) return setPreview(null)
     const url = URL.createObjectURL(file)
     setPreview(url)
     return () => URL.revokeObjectURL(url)
@@ -1125,7 +1134,7 @@ function ImageField({
   const showExisting = !file && !removeExisting && existingId
   return (
     <div className="space-y-2">
-      <Label htmlFor="photo">Photo (optional)</Label>
+      <Label htmlFor="photo">{allowPdf ? "Photo or PDF (optional)" : "Photo (optional)"}</Label>
       {(preview || showExisting) && (
         <div className="flex items-center gap-3">
           {preview ? (
@@ -1147,11 +1156,13 @@ function ImageField({
       <Input
         id="photo"
         type="file"
-        accept="image/*"
+        accept={allowPdf ? "image/*,application/pdf,.pdf" : "image/*"}
         onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
       />
       <p className="text-xs text-muted-foreground">
-        A phone photo is fine. It is made smaller automatically.
+        {allowPdf
+          ? `A phone photo is fine. A PDF can have up to ${MAX_PAGES} pages. Residents see its pages in the notice.`
+          : "A phone photo is fine. It is made smaller automatically."}
       </p>
     </div>
   )

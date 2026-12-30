@@ -16,7 +16,7 @@ export function AnnouncementCard({ announcement: a }: { announcement: Announceme
       >
         {a.image_id && (
           <div className="img-zoom">
-            <StoredImage id={a.image_id} alt="" className="h-44 w-full object-cover" />
+            <StoredImage id={a.image_id} alt="" className={`h-44 w-full object-cover ${a.pages?.length ? "object-top" : ""}`} />
           </div>
         )}
         <CardHeader className="pt-5">
@@ -33,6 +33,7 @@ export function AnnouncementCard({ announcement: a }: { announcement: Announceme
           </div>
           <p className="text-xs text-muted-foreground">
             {formatDate(a.created_at)}
+            {!!a.pages?.length && ` · PDF, ${a.pages.length} ${a.pages.length === 1 ? "page" : "pages"}`}
           </p>
         </CardHeader>
         <CardContent className="pb-5">

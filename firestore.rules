@@ -45,10 +45,11 @@ service cloud.firestore {
       allow delete: if isAdmin();
       allow create, update: if isAdmin() && valid(request.resource.data);
       function valid(d) {
-        return d.keys().hasOnly(['title', 'content', 'category', 'is_pinned', 'image_id', 'created_at', 'updated_at'])
+        return d.keys().hasOnly(['title', 'content', 'category', 'is_pinned', 'image_id', 'pages', 'created_at', 'updated_at'])
           && d.keys().hasAll(['title', 'content', 'category', 'is_pinned', 'image_id', 'created_at', 'updated_at'])
           && text(d.title, 1, 200) && text(d.content, 1, 20000) && text(d.category, 1, 40)
           && d.is_pinned is bool && optionalImage(d.image_id)
+          && d.get('pages', []) is list && d.get('pages', []).size() <= 10
           && d.created_at is timestamp && d.updated_at is timestamp;
       }
     }
@@ -142,7 +143,7 @@ service cloud.firestore {
       }
     }
 
-    // Photos, resized in the browser before saving.
+    // Photos and PDF pages, resized in the browser before saving.
     match /images/{id} {
       allow get: if true;
       allow list: if isAdmin() && smallQuery();

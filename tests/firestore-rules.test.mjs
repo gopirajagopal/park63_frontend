@@ -163,7 +163,7 @@ test("admins can add and remove others, but not themselves", async () => {
 
 test("bad data is refused, even from an admin", async () => {
   const bad = {
-    announcements: [{ title: "" }, { title: "x".repeat(201) }, { is_pinned: "yes" }, { extra: 1 }, { created_at: "today" }],
+    announcements: [{ title: "" }, { title: "x".repeat(201) }, { is_pinned: "yes" }, { extra: 1 }, { created_at: "today" }, { pages: "x" }, { pages: Array(11).fill("x") }],
     events: [{ event_date: "14-01-2027" }, { event_date: "" }, { title: 5 }],
     bearers: [{ sort_order: 1.5 }, { name: "" }],
     documents: [
