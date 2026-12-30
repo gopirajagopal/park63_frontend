@@ -92,7 +92,7 @@ export const DEFAULT_ASSISTANT: AssistantSettings = {
 }
 
 export const DEFAULT_CONTACT: ContactInfo = {
-  address: "Shriram Park63, Perungalathur, Chennai, Tamil Nadu, India",
+  address: "Park63, Perungalathur, Chennai, Tamil Nadu, India",
   phone: "",
   email: "",
   office_hours: "",

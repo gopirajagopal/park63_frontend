@@ -15,12 +15,12 @@ export default function AboutPage() {
       <PageHero
         eyebrow="Who We Are"
         title="About the Association"
-        description="The Park63 Flat Owners Welfare Association — run by residents, for the residents of Shriram Park63"
+        description="The Park63 Flat Owners Welfare Association — run by residents, for the residents of Park63"
       />
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
         <p className="max-w-4xl text-lg leading-relaxed text-muted-foreground">
           The Park63 Flat Owners Welfare Association is the registered body
-          representing the flat owners and residents of Shriram Park63,
+          representing the flat owners and residents of Park63,
           Perungalathur, Chennai.
         </p>
         <p className="mt-4 max-w-4xl leading-relaxed text-muted-foreground">
@@ -97,7 +97,7 @@ export default function AboutPage() {
           Location
         </h2>
         <p className="mt-4 max-w-4xl leading-relaxed text-muted-foreground">
-          Shriram Park63 is located in Perungalathur, a fast-growing suburb on
+          Park63 is located in Perungalathur, a fast-growing suburb on
           the southern edge of Chennai, well connected by the GST Road,
           Perungalathur railway station, and the Chennai Outer Ring Road.
         </p>

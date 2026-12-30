@@ -28,7 +28,7 @@ export function SiteHeader() {
           <img src="/logo.png" alt="Park63 logo" className="h-12 w-auto" />
           <div className="leading-tight">
             <div className="text-base font-bold tracking-tight">
-              Shriram Park63
+              Park63
             </div>
             <div className="text-[11px] text-muted-foreground">
               Perungalathur, Chennai

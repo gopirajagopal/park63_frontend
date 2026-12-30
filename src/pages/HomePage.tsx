@@ -41,7 +41,7 @@ export default function HomePage() {
           <div>
             <div className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-emerald-100 backdrop-blur">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              Shriram Park63 · Perungalathur, Chennai
+              Park63 · Perungalathur, Chennai
             </div>
             <h1
               className="font-display animate-fade-up mt-6 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"

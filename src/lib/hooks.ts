@@ -3,7 +3,7 @@ import { errorMessage } from "@/lib/api"
 
 export function usePageTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} | Shriram Park63` : "Shriram Park63 Flat Owners Welfare Association"
+    document.title = title ? `${title} | Park63` : "Park63 Flat Owners Welfare Association"
   }, [title])
 }
 
