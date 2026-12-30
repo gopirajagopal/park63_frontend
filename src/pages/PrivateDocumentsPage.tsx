@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { api, errorMessage } from "@/lib/api"
-import { logOut, useReader } from "@/lib/auth"
+import { logOut, useSignedIn } from "@/lib/auth"
 import { useLoad, usePageTitle } from "@/lib/hooks"
 import { DocumentList } from "@/components/DocumentList"
 import { LoadError } from "@/components/LoadError"
@@ -11,13 +11,13 @@ import { ErrorNote } from "@/components/admin/ErrorNote"
 import { Button } from "@/components/ui/button"
 
 export default function PrivateDocumentsPage() {
-  const reader = useReader()
+  const reader = useSignedIn()
   return (
     <div>
       <PageHero
         eyebrow="Resource Centre"
         title="Private documents"
-        description="SOPs and other internal files, for people the committee has added"
+        description="For anyone signed in with a Google account"
       />
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
         {reader.status === "allowed" ? (
@@ -27,8 +27,7 @@ export default function PrivateDocumentsPage() {
             <SignInCard
               access={reader}
               title={<h2>Sign in to view</h2>}
-              description="Use the Google account that the committee has added for you."
-              refused="has not been added yet. Ask the committee to add this email, or use another account."
+              description="Use any Google account. You don't need to be added first."
             >
               <div className="text-center">
                 <Link
@@ -54,8 +53,8 @@ function PrivateList({ email }: { email: string }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 text-sm text-muted-foreground">
-          Signed in as <b className="break-all">{email}</b>. If Google Drive says you need access, open
-          the file with this same account.
+          Signed in as <b className="break-all">{email}</b>. Documents open in Google
+          Drive for viewing.
         </p>
         <Button
           variant="outline"

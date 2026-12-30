@@ -23,12 +23,6 @@ export function SettingsTab({ email, onRestored }: { email: string; onRestored: 
         you={email}
         description="Each person signs in with their own Google account. Remove them here when they leave the committee."
       />
-      <PeopleCard
-        source={api.readers}
-        title="Readers of private documents"
-        label="reader"
-        description="They see the titles and links of private documents such as SOPs. Share each file with them in Google Drive too, and remove them in both places."
-      />
       <HistoryCard />
       <BackupCard
         onRestored={() => {
@@ -315,9 +309,9 @@ function BackupCard({ onRestored }: { onRestored: () => void }) {
         <CardTitle>Backup</CardTitle>
         <CardDescription>
           Google's free plan has no automatic backups, so download one every month. It holds
-          notices, events, office bearers, photos, contact details, document links and the reader
-          list, but not the files in Google Drive, the admin list or the change history. It includes
-          private titles and emails, so keep it private.
+          notices, events, office bearers, photos, contact details, document links and
+          rules, but not the files in Google Drive, the admin list or the change history. It includes
+          private document links, so keep it private.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

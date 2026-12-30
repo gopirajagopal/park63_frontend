@@ -59,10 +59,9 @@ export type Access =
 /** Whether the signed-in person is an admin. */
 export const useAdmin = () => useAccess(api.admins.has)
 
-/** Whether the signed-in person may see private documents. Admins always may. */
-export const useReader = () => useAccess(canRead)
-const canRead = async (email: string) =>
-  (await api.readers.has(email)) || (await api.admins.has(email))
+/** Anyone signed in with Google, who may see private documents. */
+export const useSignedIn = () => useAccess(anyone)
+const anyone = async () => true
 
 /** Follows the Google sign-in. `check` must be stable. The database rules decide in the end. */
 function useAccess(check: (email: string) => Promise<boolean>): Access {

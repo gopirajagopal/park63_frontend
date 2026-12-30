@@ -806,11 +806,11 @@ function DocumentsTab({ items, onChange }: { items: AdminDocument[]; onChange: (
                   checked={form.is_private}
                   onCheckedChange={(v) => setForm({ ...form, is_private: v })}
                 />
-                <Label htmlFor="document-private">Private, such as an SOP</Label>
+                <Label htmlFor="document-private">Private (needs Google sign-in)</Label>
               </div>
               <p className="text-sm text-muted-foreground">
                 {form.is_private
-                  ? "Only readers and admins listed in Settings see this entry. In Drive, keep General access on Restricted and share the file with the same people. This switch does not change Drive."
+                  ? `Anyone who signs in with a Google account sees this entry, so don't add confidential files. In Drive, set General access to "Anyone with the link" as Viewer and turn off download, print and copy.`
                   : 'Everyone sees this entry. In Drive, set General access to "Anyone with the link" as Viewer.'}
               </p>
             </div>

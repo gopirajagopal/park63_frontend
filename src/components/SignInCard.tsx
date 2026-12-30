@@ -20,7 +20,7 @@ export function SignInCard({
   title: ReactNode
   description: string
   /** Shown after the email of someone who isn't on the list. */
-  refused: string
+  refused?: string
   children?: ReactNode
 }) {
   const [error, setError] = useState("")

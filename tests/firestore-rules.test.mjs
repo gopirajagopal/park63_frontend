@@ -109,29 +109,19 @@ test("everyone can read public items, with a limit on each request", async () =>
   await getDoc(doc(visitor, "settings", "contact"))
 })
 
-test("private documents are only for listed people and admins", async () => {
+test("private documents are for anyone signed in with Google", async () => {
   await setDoc(doc(admin, "private_documents", "x"), good.private_documents())
   const all = (db) => getDocs(query(collection(db, "private_documents"), limit(10)))
-  for (const [who, db] of Object.entries(outsiders)) {
+  for (const [who, db] of Object.entries({ visitor, unverified, noEmail })) {
     await denied(all(db), `${who} list`)
     await denied(getDoc(doc(db, "private_documents", "x")), `${who} get`)
   }
   assert.equal((await all(admin)).size, 1)
-
-  const reader = doc(admin, "readers", "resident@example.com")
-  await setDoc(reader, { added_at: serverTimestamp() })
   assert.equal((await all(resident)).size, 1)
+  assert.ok((await getDoc(doc(resident, "private_documents", "x"))).exists())
   await denied(getDocs(collection(resident, "private_documents")), "without limit")
   await denied(setDoc(doc(resident, "private_documents", "y"), good.private_documents()))
-  await denied(setDoc(doc(resident, "readers", "friend@example.com"), { added_at: serverTimestamp() }))
-  await denied(getDocs(query(collection(resident, "readers"), limit(10))), "reader list")
-  await denied(getDoc(doc(resident, "readers", "someone@example.com")), "another reader")
-  const unverifiedReader = connect("unverified-reader", user("resident@example.com", false))
-  await denied(all(unverifiedReader), "unverified reader")
-
-  await deleteDoc(reader)
-  await denied(all(resident), "removed reader")
-  await denied(setDoc(doc(admin, "readers", "Upper@Example.com"), { added_at: serverTimestamp() }))
+  await denied(deleteDoc(doc(resident, "private_documents", "x")))
 })
 
 test("the change history can't be faked, changed or read by others", async () => {

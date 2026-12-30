@@ -40,7 +40,7 @@ export default function DocumentsPage() {
               <div className="min-w-0">
                 <h2 className="font-medium">Private documents</h2>
                 <p className="text-sm text-muted-foreground">
-                  SOPs and other internal files. Sign in with a Google account the committee has added.
+                  Sign in with any Google account to view these.
                 </p>
               </div>
             </div>

@@ -44,21 +44,20 @@ To undo a bad release: Firebase, **Hosting**, release history, **Roll back**. Th
 - **Contact details and admins:** the site's Settings tab.
 - **Public documents:** upload to Google Drive, share as "Anyone with the link, Viewer", paste the link in
   the Documents tab.
-- **Private documents, such as SOPs:**
-  1. In Drive, keep General access on **Restricted** and share the file as Viewer with the people who may
-     read it. Sharing one folder with one Google Group is less work than naming people on every file.
+- **Private documents:**
+  1. In Drive, set General access to **Anyone with the link, Viewer**, and turn off download, print and copy
+     for viewers.
   2. In the Documents tab, switch on **Private** and paste the link.
-  3. In Settings, add the same people under **Readers of private documents**. Admins can already see them.
 
-  The site protects the titles and links. Drive protects the file, so both lists matter: when someone
-  leaves, remove them in both. In Drive's sharing settings you can stop viewers downloading, printing and
-  copying, but nothing stops a screenshot, and there is no watermark.
+  Anyone with a Google account can sign in and see these, not only residents. The site hides the link until
+  they sign in, but someone who has the link can pass it on, and it then opens without a sign-in. Nothing
+  stops a screenshot. Keep confidential files, such as contracts, off the site.
 - **Community rules in "Ask Park63":** Admin, Rules, load the rules file. Loading a new file replaces all rules.
   The chat also finds notices, upcoming events and public documents. It never sees private documents.
 - **Change history:** Settings shows who changed what. It covers changes made through the site, not those
   the project owner makes in the Firebase console.
 - **Backup:** Settings, Download backup, once a month. The admin area reminds you. The free plan has no
-  automatic backups. The file includes private titles and reader emails, so keep it private.
+  automatic backups. The file includes private document links, so keep it private.
 - **Own web address:** Hosting, Add custom domain. Then add the same address under Authentication,
   Settings, Authorized domains, or sign-in will not work there.
 

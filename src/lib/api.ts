@@ -246,8 +246,8 @@ async function remove(
 
 const cleanEmail = (email: string) => email.trim().toLowerCase()
 
-/** People listed by email, in "admins" or "readers". */
-function people(name: "admins" | "readers", label: string) {
+/** People listed by email. */
+function people(name: "admins", label: string) {
   return {
     has: async (email: string) => (await get(name, email)) !== null,
     list: async () => (await listAll(name)).map((p) => p.id),
@@ -339,7 +339,7 @@ export const api = {
       keep("documents", () =>
         list<CommunityDocument>("documents", orderBy("created_at", "desc"), limit(MAX_LIST))
       ),
-    /** Refused by the database unless the person is a reader or an admin. */
+    /** Refused by the database unless the person is signed in. */
     listPrivate: () =>
       list<CommunityDocument>("private_documents", orderBy("created_at", "desc"), limit(MAX_LIST)),
     save: saveDocument,
@@ -419,7 +419,6 @@ export const api = {
   },
 
   admins: people("admins", "admin"),
-  readers: people("readers", "reader"),
 
   history: {
     list: (max: number) => list<HistoryEntry>("history", orderBy("at", "desc"), limit(max)),
@@ -497,7 +496,6 @@ const BACKUP_COLLECTIONS = [
   "bearers",
   "documents",
   "private_documents",
-  "readers",
   "rules",
   "settings",
 ]
