@@ -133,6 +133,29 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // The community rules that the assistant answers from, as one JSON text.
+    match /rules/{id} {
+      allow get: if true;
+      allow list: if isAdmin() && smallQuery();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && id == 'register'
+        && request.resource.data.keys().hasOnly(['data', 'updated_at'])
+        && text(request.resource.data.data, 2, 400000)
+        && request.resource.data.updated_at is timestamp;
+    }
+
+    // Whether the assistant may use Google's AI. The site key is public by design.
+    match /settings/assistant {
+      allow get: if true;
+      allow create, update: if isAdmin() && valid(request.resource.data);
+      function valid(d) {
+        return d.keys().hasOnly(['ai_on', 'site_key', 'model'])
+          && d.keys().hasAll(['ai_on', 'site_key', 'model'])
+          && d.ai_on is bool && text(d.site_key, 0, 100)
+          && d.model is string && d.model.matches('^[a-z0-9.-]{1,60}$');
+      }
+    }
+
     // Photos, resized in the browser before saving.
     match /images/{id} {
       allow get: if true;

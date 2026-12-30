@@ -1,7 +1,7 @@
 # Park63 website
 
 Website of the Park63 Flat Owners Welfare Association, Perungalathur, Chennai: notices, events,
-documents, office bearers and contact details, with an admin area for the committee.
+documents, office bearers and contact details, an "Ask Park63" chat, and an admin area for the committee.
 
 - **To put it online or run it:** [docs/SETUP.md](docs/SETUP.md)
 - **Pages:** React, TypeScript, Vite and Tailwind, on Firebase Hosting
@@ -37,6 +37,8 @@ curl -X PATCH -H "Authorization: Bearer owner" -H "Content-Type: application/jso
 | `images` | Photos, shrunk to under 1 MB in the browser | One at a time |
 | `private_documents` | Links to restricted Drive files, such as SOPs | No, only `readers` and `admins` |
 | `settings/contact` | Address, phone, email, office hours | Yes |
+| `rules/register` | Community rules that "Ask Park63" answers from, as one JSON text | Yes |
+| `settings/assistant` | Whether AI answers are on, the reCAPTCHA site key and the model | Yes |
 | `settings/backup` | When a backup was last downloaded | No |
 | `history` | Who changed what. Can't be edited | No |
 | `readers` | One document per reader of private documents, ID is their Google email | No |

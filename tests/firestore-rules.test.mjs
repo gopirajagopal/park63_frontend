@@ -53,6 +53,7 @@ const good = {
   images: () => ({ data: jpeg }),
   private_documents: () => ({ title: "SOP", description: "", category: "general", url: "https://drive.google.com/file/d/2/view", ...dates() }),
 }
+const assistant = { ai_on: false, site_key: "", model: "gemini-3.5-flash-lite" }
 const contact = { address: "Park63", phone: "", email: "", office_hours: "" }
 
 const denied = (promise, why) => assert.rejects(promise, { code: "permission-denied" }, why)
@@ -197,4 +198,24 @@ test("anything not listed in the rules is closed", async () => {
   await denied(getDoc(doc(admin, "other", "x")))
   await denied(setDoc(doc(admin, "other", "x"), { a: 1 }))
   await denied(setDoc(doc(admin, "settings", "other"), contact))
+})
+
+test("anyone can read the community rules and assistant settings, only admins can change them", async () => {
+  const rules = () => ({ data: '{"rules":[]}', updated_at: serverTimestamp() })
+  await setDoc(doc(admin, "rules", "register"), rules())
+  await setDoc(doc(admin, "settings", "assistant"), assistant)
+  assert.ok((await getDoc(doc(visitor, "rules", "register"))).exists())
+  assert.ok((await getDoc(doc(visitor, "settings", "assistant"))).exists())
+  for (const [who, db] of Object.entries(outsiders)) {
+    await denied(setDoc(doc(db, "rules", "register"), rules()), `${who} changed the rules`)
+    await denied(deleteDoc(doc(db, "rules", "register")), `${who} deleted the rules`)
+    await denied(setDoc(doc(db, "settings", "assistant"), assistant), `${who} changed the assistant`)
+  }
+  // The backup lists this collection.
+  assert.equal((await getDocs(query(collection(admin, "rules"), limit(500)))).size, 1)
+  await denied(setDoc(doc(admin, "rules", "other"), rules()), "only one register")
+  await denied(setDoc(doc(admin, "rules", "register"), { ...rules(), extra: 1 }), "extra field")
+  await denied(setDoc(doc(admin, "settings", "assistant"), { ...assistant, model: "x/../y" }), "bad model")
+  await denied(setDoc(doc(admin, "settings", "assistant"), { ...assistant, ai_on: "yes" }), "bad switch")
+  await deleteDoc(doc(admin, "rules", "register"))
 })

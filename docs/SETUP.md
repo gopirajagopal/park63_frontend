@@ -53,12 +53,30 @@ To undo a bad release: Firebase, **Hosting**, release history, **Roll back**. Th
   The site protects the titles and links. Drive protects the file, so both lists matter: when someone
   leaves, remove them in both. In Drive's sharing settings you can stop viewers downloading, printing and
   copying, but nothing stops a screenshot, and there is no watermark.
+- **Community rules in "Ask Park63":** Admin, Rules, load the rules file. Loading a new file replaces all rules.
+  The chat also finds notices, upcoming events and public documents. It never sees private documents.
 - **Change history:** Settings shows who changed what. It covers changes made through the site, not those
   the project owner makes in the Firebase console.
 - **Backup:** Settings, Download backup, once a month. The admin area reminds you. The free plan has no
   automatic backups. The file includes private titles and reader emails, so keep it private.
 - **Own web address:** Hosting, Add custom domain. Then add the same address under Authentication,
   Settings, Authorized domains, or sign-in will not work there.
+
+## AI answers (optional)
+
+Without this, "Ask Park63" shows the rules closest to the question. With it, Google's Gemini writes a direct
+answer. It works on the free plan, with a daily limit that Google sets per project. When the limit is
+reached, the chat goes back to showing the closest rules.
+
+1. In Firebase, open **AI Logic**, choose **Get started** and pick the **Gemini Developer API**.
+2. In https://console.cloud.google.com, with the same project, open **reCAPTCHA** and create a **website** key
+   (score-based, no checkbox). Add the site's address, `YOUR_PROJECT_ID.web.app`, as the domain. Copy the key.
+3. In Firebase, open **App Check**, then **Apps**, choose the web app and register it with
+   **reCAPTCHA Enterprise** and the same key.
+4. In the site: Admin, Rules, **AI answers**. Paste the key, switch it on and save. Then ask a question.
+
+On the free plan Google may use questions and answers to improve its products. The chat tells people so. If you
+add your own web address later, add it to the reCAPTCHA key too. Menu names were not checked in the console.
 
 ## Free limits
 

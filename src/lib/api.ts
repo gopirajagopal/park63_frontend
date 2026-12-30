@@ -19,6 +19,7 @@ import {
   type QueryConstraint,
   type WriteBatch,
 } from "firebase/firestore/lite"
+import type { Register } from "@/lib/assistant"
 import { getDb } from "@/lib/firebase"
 import { todayInIndia } from "@/lib/format"
 import { keptPhoto, prepareImage } from "@/lib/image"
@@ -75,6 +76,19 @@ export interface ContactInfo {
   phone: string
   email: string
   office_hours: string
+}
+
+/** Whether the assistant may use Google's AI, and how. The site key is public by design. */
+export interface AssistantSettings {
+  ai_on: boolean
+  site_key: string
+  model: string
+}
+
+export const DEFAULT_ASSISTANT: AssistantSettings = {
+  ai_on: false,
+  site_key: "",
+  model: "gemini-3.5-flash-lite",
 }
 
 export const DEFAULT_CONTACT: ContactInfo = {
@@ -368,6 +382,42 @@ export const api = {
     },
   },
 
+  /** The community rules that the assistant answers from, kept as one record. */
+  rules: {
+    get: () =>
+      keep("rules", async () => {
+        const saved = await get<{ data: string }>("rules", "register")
+        return saved ? (JSON.parse(saved.data) as Register) : null
+      }),
+    load: loadRules,
+    remove: async () => {
+      const db = await getDb()
+      const old = await api.rules.get()
+      const batch = writeBatch(db)
+      batch.delete(doc(db, "rules", "register"))
+      record(db, batch, "Removed the community rules")
+      await batch.commit()
+      forgetLists()
+      await deletePhotos(rulePhotos(old))
+    },
+  },
+
+  assistant: {
+    get: () =>
+      keep("assistant", async (): Promise<AssistantSettings> => {
+        const s = await get<AssistantSettings>("settings", "assistant")
+        return s ? { ai_on: s.ai_on, site_key: s.site_key, model: s.model } : DEFAULT_ASSISTANT
+      }),
+    save: async (data: AssistantSettings) => {
+      const db = await getDb()
+      const batch = writeBatch(db)
+      batch.set(doc(db, "settings", "assistant"), { ...data })
+      record(db, batch, `Turned AI answers ${data.ai_on ? "on" : "off"}`)
+      await batch.commit()
+      forgetLists()
+    },
+  },
+
   admins: people("admins", "admin"),
   readers: people("readers", "reader"),
 
@@ -390,6 +440,53 @@ export const api = {
   },
 }
 
+/* ---------------- Community rules ---------------- */
+
+const rulePhotos = (r: Register | null) => (r?.rules ?? []).flatMap((x) => x.images.map((i) => i.id))
+
+async function deletePhotos(ids: string[]) {
+  const db = await getDb()
+  for (const id of new Set(ids)) await deleteDoc(doc(db, "images", id))
+}
+
+/** Replaces all rules with those in a rules file. Returns how many it holds. */
+async function loadRules(text: string): Promise<number> {
+  let file: Register & { app: string; version: number; images: Record<string, string> }
+  try {
+    file = JSON.parse(text)
+  } catch {
+    throw new Error("This is not a Park63 rules file.")
+  }
+  if (file?.app !== "park63-rules" || file.version !== 1 || !file.rules?.length || !file.images) {
+    throw new Error("This is not a Park63 rules file.")
+  }
+  const { updated, notice, rules, tables, open, images } = file
+  const register: Register = { updated, notice, rules, tables, open }
+  const needed = new Set(rulePhotos(register))
+  for (const id of needed) {
+    if (!/^rule-[0-9a-f]{16}$/.test(id) || !images[id]) throw new Error("This rules file is incomplete.")
+  }
+  forgetLists()
+  const old = await api.rules.get()
+  const db = await getDb()
+  // Pictures first, so a rule never points to a missing one.
+  for (const id of needed) {
+    if (!(await getDoc(doc(db, "images", id))).exists()) {
+      await setDoc(doc(db, "images", id), { data: images[id] })
+    }
+  }
+  const batch = writeBatch(db)
+  batch.set(doc(db, "rules", "register"), {
+    data: JSON.stringify(register),
+    updated_at: serverTimestamp(),
+  })
+  record(db, batch, "Loaded community rules", `${rules.length} rules, ${updated}`)
+  await batch.commit()
+  forgetLists()
+  await deletePhotos(rulePhotos(old).filter((id) => !needed.has(id)))
+  return rules.length
+}
+
 /* ---------------- Backup ---------------- */
 
 // Photos first, so a restored item never points to a missing photo.
@@ -401,6 +498,7 @@ const BACKUP_COLLECTIONS = [
   "documents",
   "private_documents",
   "readers",
+  "rules",
   "settings",
 ]
 const DATE_FIELDS = ["created_at", "updated_at", "added_at"]
@@ -420,6 +518,8 @@ async function createBackup(): Promise<Backup> {
     if (name === "settings") {
       const contact = await get<ContactInfo & { id: string }>(name, "contact")
       if (contact) records.contact = contact
+      const assistant = await get<AssistantSettings & { id: string }>(name, "assistant")
+      if (assistant) records.assistant = assistant
     } else {
       for (const row of await listAll(name, name === "images" ? 20 : MAX_LIST)) {
         records[row.id] = row

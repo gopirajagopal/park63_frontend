@@ -15,6 +15,7 @@ import { usePageTitle } from "@/lib/hooks"
 import { whatsappLink } from "@/lib/share"
 import { ErrorNote } from "@/components/admin/ErrorNote"
 import { BackupReminder } from "@/components/admin/BackupReminder"
+import { RulesTab } from "@/components/admin/RulesTab"
 import { SettingsTab } from "@/components/admin/SettingsTab"
 import { useAction } from "@/components/admin/useAction"
 import { StoredImage } from "@/components/StoredImage"
@@ -50,6 +51,7 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
+  BookOpen,
   Building2,
   CalendarDays,
   FileText,
@@ -169,6 +171,9 @@ function Dashboard({ email }: { email: string }) {
               <TabsTrigger value="bearers">
                 <Users className="mr-1 h-4 w-4" /> Office Bearers
               </TabsTrigger>
+              <TabsTrigger value="rules">
+                <BookOpen className="mr-1 h-4 w-4" /> Rules
+              </TabsTrigger>
               <TabsTrigger value="settings">
                 <Settings className="mr-1 h-4 w-4" /> Settings
               </TabsTrigger>
@@ -186,6 +191,9 @@ function Dashboard({ email }: { email: string }) {
           </TabsContent>
           <TabsContent value="bearers" className="mt-4">
             <BearersTab items={bearers} onChange={refresh} />
+          </TabsContent>
+          <TabsContent value="rules" className="mt-4">
+            <RulesTab />
           </TabsContent>
           <TabsContent value="settings" className="mt-4">
             <SettingsTab email={email} onRestored={refresh} />

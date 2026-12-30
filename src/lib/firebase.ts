@@ -6,7 +6,7 @@ export const USE_EMULATORS = import.meta.env.MODE !== "production"
 
 async function loadConfig(): Promise<FirebaseOptions> {
   if (USE_EMULATORS) {
-    return { apiKey: "local", projectId: "demo-park63", authDomain: "localhost" }
+    return { apiKey: "local", projectId: "demo-park63", authDomain: "localhost", appId: "local" }
   }
   // Firebase Hosting serves the settings of whichever project the site is
   // deployed to, so the same build works for any Google account.
