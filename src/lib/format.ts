@@ -1,8 +1,11 @@
+const INDIA = "Asia/Kolkata"
+
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: INDIA,
   })
 }
 
@@ -13,11 +16,20 @@ export function formatDateTime(iso: string) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: INDIA,
   })
 }
 
-export function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+/** Today's date at Park63 as YYYY-MM-DD, wherever the visitor is. */
+export function todayInIndia() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: INDIA })
+}
+
+/** Day and short month of a YYYY-MM-DD date. */
+export function dayAndMonth(date: string) {
+  const d = new Date(`${date}T00:00:00Z`)
+  return {
+    day: d.getUTCDate(),
+    month: d.toLocaleString("en-IN", { month: "short", timeZone: "UTC" }),
+  }
 }

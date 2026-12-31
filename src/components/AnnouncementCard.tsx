@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom"
-import { api, type Announcement } from "@/lib/api"
+import type { Announcement } from "@/lib/api"
 import { formatDate } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { StoredImage } from "@/components/StoredImage"
 import { ArrowRight, Pin } from "lucide-react"
 
 export function AnnouncementCard({ announcement: a }: { announcement: Announcement }) {
@@ -13,13 +14,9 @@ export function AnnouncementCard({ announcement: a }: { announcement: Announceme
           a.is_pinned ? "border-emerald-600/60 ring-1 ring-emerald-600/20" : ""
         }`}
       >
-        {a.image_filename && (
+        {a.image_id && (
           <div className="img-zoom">
-            <img
-              src={api.images.url(a.image_filename)!}
-              alt={a.title}
-              className="h-44 w-full object-cover"
-            />
+            <StoredImage id={a.image_id} alt="" className={`h-44 w-full object-cover ${a.pages?.length ? "object-top" : ""}`} />
           </div>
         )}
         <CardHeader className="pt-5">
@@ -36,6 +33,7 @@ export function AnnouncementCard({ announcement: a }: { announcement: Announceme
           </div>
           <p className="text-xs text-muted-foreground">
             {formatDate(a.created_at)}
+            {!!a.pages?.length && ` · PDF, ${a.pages.length} ${a.pages.length === 1 ? "page" : "pages"}`}
           </p>
         </CardHeader>
         <CardContent className="pb-5">
