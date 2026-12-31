@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { Outlet, useLocation } from "react-router-dom"
+import { AssistantButton } from "@/components/AssistantButton"
 import { SiteHeader } from "@/components/SiteHeader"
 import { SiteFooter } from "@/components/SiteFooter"
 
@@ -17,6 +18,7 @@ export function SiteLayout() {
         <Outlet />
       </main>
       <SiteFooter />
+      <AssistantButton />
     </div>
   )
 }

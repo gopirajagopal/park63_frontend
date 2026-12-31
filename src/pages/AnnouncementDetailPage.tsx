@@ -1,27 +1,23 @@
-import { useEffect, useState } from "react"
+import { useCallback } from "react"
 import { Link, useParams } from "react-router-dom"
-import { api, type Announcement } from "@/lib/api"
+import { api } from "@/lib/api"
+import { useLoad, usePageTitle } from "@/lib/hooks"
 import { formatDate, formatDateTime } from "@/lib/format"
+import { whatsappLink } from "@/lib/share"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, CalendarClock, Pin, Tag } from "lucide-react"
+import { LoadError } from "@/components/LoadError"
+import { StoredImage } from "@/components/StoredImage"
+import { ArrowLeft, CalendarClock, MessageCircle, Pin, Tag } from "lucide-react"
 
 export default function AnnouncementDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const [item, setItem] = useState<Announcement | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    if (!id) return
-    api.announcements
-      .get(Number(id))
-      .then(setItem)
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false))
-  }, [id])
+  const load = useCallback(async () => ({ item: await api.announcements.get(id!) }), [id])
+  const { data, error, reload, loading } = useLoad(load)
+  const item = data?.item
+  usePageTitle(item?.title ?? "Announcement")
 
   if (loading) {
     return (
@@ -31,17 +27,25 @@ export default function AnnouncementDetailPage() {
     )
   }
 
-  if (notFound || !item) {
+  if (error) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+        <LoadError message={error} onRetry={reload} />
+      </div>
+    )
+  }
+
+  if (!item) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
         <Card>
           <CardContent className="py-10 text-center">
             <p className="text-muted-foreground">Announcement not found.</p>
-            <Link to="/announcements">
-              <Button variant="outline" className="mt-4">
+            <Button asChild variant="outline" className="mt-4">
+              <Link to="/announcements">
                 <ArrowLeft className="mr-1 h-4 w-4" /> Back to announcements
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -50,11 +54,11 @@ export default function AnnouncementDetailPage() {
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Link to="/announcements">
-        <Button variant="ghost" size="sm" className="mb-8 -ml-2 rounded-full text-muted-foreground hover:text-emerald-800">
+      <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2 rounded-full text-muted-foreground hover:text-emerald-800">
+        <Link to="/announcements">
           <ArrowLeft className="mr-1 h-4 w-4" /> All announcements
-        </Button>
-      </Link>
+        </Link>
+      </Button>
 
       <div className="animate-fade-up flex flex-wrap items-center gap-2">
         <Badge variant="secondary" className="rounded-full capitalize">
@@ -68,7 +72,7 @@ export default function AnnouncementDetailPage() {
       </div>
 
       <h1
-        className="font-display animate-fade-up mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl"
+        className="font-display animate-fade-up mt-4 break-words text-3xl font-semibold leading-tight tracking-tight sm:text-5xl"
         style={{ animationDelay: "0.08s" }}
       >
         {item.title}
@@ -91,11 +95,22 @@ export default function AnnouncementDetailPage() {
           )}
       </div>
 
-      {item.image_filename && (
-        <img
-          src={api.images.url(item.image_filename)!}
-          alt={item.title}
-          className="animate-fade-up mt-8 max-h-[520px] w-full rounded-2xl object-cover shadow-lg shadow-emerald-900/10"
+      {item.pages?.length ? (
+        <div className="mt-8 space-y-4">
+          {item.pages.map((page, i) => (
+            <StoredImage
+              key={page}
+              id={page}
+              alt={`Page ${i + 1} of ${item.pages!.length}`}
+              className="min-h-60 w-full rounded-lg border shadow-sm"
+            />
+          ))}
+        </div>
+      ) : item.image_id && (
+        <StoredImage
+          id={item.image_id}
+          alt=""
+          className="animate-fade-up mt-8 max-h-[520px] w-full rounded-2xl object-contain shadow-lg shadow-emerald-900/10"
           style={{ animationDelay: "0.2s" }}
         />
       )}
@@ -103,10 +118,16 @@ export default function AnnouncementDetailPage() {
       <Separator className="my-8" />
 
       <div className="prose-neutral max-w-none">
-        <p className="whitespace-pre-wrap text-lg leading-relaxed text-foreground/90">
+        <p className="whitespace-pre-wrap break-words text-lg leading-relaxed text-foreground/90">
           {item.content}
         </p>
       </div>
+
+      <Button asChild variant="outline" size="lg" className="mt-8 rounded-full">
+        <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer">
+          <MessageCircle className="mr-1 h-4 w-4" /> Share on WhatsApp
+        </a>
+      </Button>
     </article>
   )
 }

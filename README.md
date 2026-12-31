@@ -1,32 +1,44 @@
-# React + TypeScript + Vite
+# Park63 website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Website of the Park63 Flat Owners Welfare Association, Perungalathur, Chennai: notices, events,
+documents, office bearers and contact details, an "Ask Park63" chat, and an admin area for the committee.
 
-Currently, two official plugins are available:
+- **To put it online or run it:** [docs/SETUP.md](docs/SETUP.md)
+- **Pages:** React, TypeScript, Vite and Tailwind, on Firebase Hosting
+- **Data:** Cloud Firestore. There is no separate server, so `firestore.rules` decides who can read
+  and change what. Treat a change there like a change to a lock.
+- **Sign-in:** Google accounts listed in the `admins` collection
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Develop
 
-## React Compiler
+Needs Node.js 22.12+ and, for the local database, Java 25.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+npm ci
+npm run emulators   # local database and sign-in, in one terminal
+npm run dev         # the site, in another
+npm test            # checks firestore.rules (stop the emulators first)
+npm run lint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Development never touches the real site. To sign in locally, add a document with the ID
+`admin@example.com` to `admins`:
+
+```
+curl -X PATCH -H "Authorization: Bearer owner" -H "Content-Type: application/json" -d '{}' \
+  "http://127.0.0.1:8080/v1/projects/demo-park63/databases/(default)/documents/admins/admin@example.com"
+```
+
+## Data
+
+| Collection | Holds | Public |
+| --- | --- | --- |
+| `announcements`, `events`, `bearers`, `documents` | What the pages show | Yes |
+| `images` | Photos and PDF pages, shrunk to under 1 MB in the browser | One at a time |
+| `private_documents` | Drive links that need a sign-in | No, but anyone signed in with Google can |
+| `settings/contact` | Address, phone, email, office hours | Yes |
+| `rules/register` | Community rules that "Ask Park63" answers from, as one JSON text | Yes |
+| `settings/assistant` | Whether AI answers are on, the reCAPTCHA site key and the model | Yes |
+| `settings/backup` | When a backup was last downloaded | No |
+| `history` | Who changed what. Can't be edited | No |
+| `admins` | One document per admin, ID is their Google email | No |

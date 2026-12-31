@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { Link, NavLink } from "react-router-dom"
-import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 
 export const NAV_LINKS = [
@@ -29,7 +28,7 @@ export function SiteHeader() {
           <img src="/logo.png" alt="Park63 logo" className="h-12 w-auto" />
           <div className="leading-tight">
             <div className="text-base font-bold tracking-tight">
-              Shriram Park63
+              Park63
             </div>
             <div className="text-[11px] text-muted-foreground">
               Perungalathur, Chennai
@@ -43,17 +42,13 @@ export function SiteHeader() {
               {l.label}
             </NavLink>
           ))}
-          <Link to="/admin/login">
-            <Button size="sm" variant="outline" className="ml-2">
-              Admin Login
-            </Button>
-          </Link>
         </nav>
 
         <button
-          className="md:hidden"
+          className="-mr-2 p-2.5 md:hidden"
           onClick={() => setMobileOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-label="Menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
@@ -68,7 +63,7 @@ export function SiteHeader() {
               end={l.to === "/"}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `block rounded-lg px-3 py-2 text-sm font-medium hover:bg-accent ${
+                `block rounded-lg px-3 py-3 text-sm font-medium hover:bg-accent ${
                   isActive ? "bg-emerald-50 text-emerald-800" : "text-muted-foreground"
                 }`
               }
@@ -76,11 +71,6 @@ export function SiteHeader() {
               {l.label}
             </NavLink>
           ))}
-          <Link to="/admin/login" onClick={() => setMobileOpen(false)}>
-            <Button size="sm" variant="outline" className="mt-2 w-full">
-              Admin Login
-            </Button>
-          </Link>
         </nav>
       )}
     </header>

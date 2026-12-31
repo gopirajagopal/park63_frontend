@@ -1,27 +1,26 @@
-import { useEffect, useState } from "react"
-import { api, type Bearer } from "@/lib/api"
+import { api } from "@/lib/api"
+import { useLoad } from "@/lib/hooks"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { LoadError } from "@/components/LoadError"
+import { StoredImage } from "@/components/StoredImage"
 import { PageHero } from "@/components/PageHero"
 
 export default function AboutPage() {
-  const [bearers, setBearers] = useState<Bearer[]>([])
-
-  useEffect(() => {
-    api.bearers.list().then(setBearers).catch(() => {})
-  }, [])
+  const { data, error, reload, loading } = useLoad(api.bearers.list)
+  const bearers = data ?? []
 
   return (
     <div>
       <PageHero
         eyebrow="Who We Are"
         title="About the Association"
-        description="The Park63 Flat Owners Welfare Association — run by residents, for the residents of Shriram Park63"
+        description="The Park63 Flat Owners Welfare Association — run by residents, for the residents of Park63"
       />
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
         <p className="max-w-4xl text-lg leading-relaxed text-muted-foreground">
           The Park63 Flat Owners Welfare Association is the registered body
-          representing the flat owners and residents of Shriram Park63,
+          representing the flat owners and residents of Park63,
           Perungalathur, Chennai.
         </p>
         <p className="mt-4 max-w-4xl leading-relaxed text-muted-foreground">
@@ -43,7 +42,13 @@ export default function AboutPage() {
           informed through this portal.
         </p>
 
-        {bearers.length === 0 ? (
+        {error ? (
+          <div className="mt-8">
+            <LoadError message={error} onRetry={reload} />
+          </div>
+        ) : loading ? (
+          <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
+        ) : bearers.length === 0 ? (
           <p className="mt-8 text-sm text-muted-foreground">
             The list of office bearers will be updated here shortly.
           </p>
@@ -55,10 +60,10 @@ export default function AboutPage() {
                 className="card-lift animate-fade-up overflow-hidden rounded-2xl p-0"
                 style={{ animationDelay: `${i * 0.08}s` }}
               >
-                {b.image_filename ? (
+                {b.image_id ? (
                   <div className="img-zoom">
-                    <img
-                      src={api.images.url(b.image_filename)!}
+                    <StoredImage
+                      id={b.image_id}
                       alt={b.name}
                       className="aspect-[4/3] w-full object-cover"
                     />
@@ -70,7 +75,7 @@ export default function AboutPage() {
                     </span>
                   </div>
                 )}
-                <CardContent className="pt-5">
+                <CardContent className="pt-1 pb-5">
                   <Badge className="rounded-full bg-emerald-700/10 capitalize text-emerald-800 hover:bg-emerald-700/10">
                     {b.role}
                   </Badge>
@@ -92,7 +97,7 @@ export default function AboutPage() {
           Location
         </h2>
         <p className="mt-4 max-w-4xl leading-relaxed text-muted-foreground">
-          Shriram Park63 is located in Perungalathur, a fast-growing suburb on
+          Park63 is located in Perungalathur, a fast-growing suburb on
           the southern edge of Chennai, well connected by the GST Road,
           Perungalathur railway station, and the Chennai Outer Ring Road.
         </p>

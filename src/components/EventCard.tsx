@@ -1,27 +1,25 @@
-import { api, type CommunityEvent } from "@/lib/api"
+import type { CommunityEvent } from "@/lib/api"
+import { dayAndMonth } from "@/lib/format"
 import { Card, CardContent } from "@/components/ui/card"
+import { StoredImage } from "@/components/StoredImage"
 import { MapPin } from "lucide-react"
 
 export function EventCard({ event }: { event: CommunityEvent }) {
-  const d = new Date(event.event_date)
+  const { day, month } = dayAndMonth(event.event_date)
   return (
     <Card className="card-lift overflow-hidden rounded-2xl p-0">
-      {event.image_filename && (
+      {event.image_id && (
         <div className="img-zoom">
-          <img
-            src={api.images.url(event.image_filename)!}
-            alt={event.title}
-            className="h-40 w-full object-cover"
-          />
+          <StoredImage id={event.image_id} alt="" className="h-40 w-full object-cover" />
         </div>
       )}
-      <CardContent className="flex gap-4 pt-6">
+      <CardContent className="flex gap-4 pt-6 pb-5">
         <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-emerald-700 to-teal-700 text-white shadow-md shadow-emerald-900/20">
           <span className="font-display text-xl font-semibold leading-none">
-            {d.getDate()}
+            {day}
           </span>
           <span className="text-[11px] uppercase tracking-wide">
-            {d.toLocaleString("en-IN", { month: "short" })}
+            {month}
           </span>
         </div>
         <div className="min-w-0">

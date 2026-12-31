@@ -195,3 +195,29 @@
 .eyebrow {
   @apply text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-float-slow,
+  .animate-marquee {
+    animation: none;
+  }
+  .card-lift,
+  .img-zoom img {
+    transition: none;
+  }
+}
+
+/* On phones, admin tables keep only the name and the action buttons. */
+@media (max-width: 639px) {
+  .admin-table :is(th, td):not(:first-child, :last-child, [colspan]) {
+    display: none;
+  }
+  .admin-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .admin-table td:last-child:not([colspan]) {
+    white-space: nowrap;
+  }
+}

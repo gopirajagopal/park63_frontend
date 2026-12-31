@@ -1,3 +1,5 @@
+import { usePageTitle } from "@/lib/hooks"
+
 export function PageHero({
   eyebrow,
   title,
@@ -7,6 +9,7 @@ export function PageHero({
   title: string
   description?: string
 }) {
+  usePageTitle(title)
   return (
     <section className="hero-mesh relative overflow-hidden text-white">
       <div
